@@ -1,7 +1,8 @@
 local storage = core.get_mod_storage()
 
--- Ligado por padrao; o estado escolhido pelo admin persiste entre reinicios
-local enabled = storage:get_string("enabled") ~= "false"
+-- Desligado por padrao (o dia e a noite se alternam); o admin pode
+-- ligar com /dia_fixo on e o estado persiste entre reinicios.
+local enabled = storage:get_string("enabled_v2") == "true"
 
 local NOON = 0.5
 local timer = 0
@@ -31,12 +32,12 @@ core.register_chatcommand("dia_fixo", {
 	func = function(_, param)
 		if param == "on" then
 			enabled = true
-			storage:set_string("enabled", "true")
+			storage:set_string("enabled_v2", "true")
 			core.set_timeofday(NOON)
 			return true, "Dia fixo ligado"
 		elseif param == "off" then
 			enabled = false
-			storage:set_string("enabled", "false")
+			storage:set_string("enabled_v2", "false")
 			return true, "Dia fixo desligado (o tempo volta a correr)"
 		end
 		return true, "Dia fixo esta " .. (enabled and "ligado" or "desligado") .. ". Use /dia_fixo on|off"
