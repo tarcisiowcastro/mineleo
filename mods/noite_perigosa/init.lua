@@ -109,7 +109,8 @@ local function som(player, nome, gain)
 end
 
 -- Loop principal
-local t_spawn, t_casa, t_som = 0, 0, 0
+local t_spawn, t_casa, t_som, t_voz = 0, 0, 0, 0
+local INTERVALO_VOZ = 90 -- segundos entre repeticoes da voz durante a noite
 local proximo_som = 0
 
 core.register_globalstep(function(dtime)
@@ -171,6 +172,17 @@ core.register_globalstep(function(dtime)
 		end
 	end
 
+	-- Voz gravada "a noite chegou" repetindo durante a noite
+	if noite then
+		t_voz = t_voz + dtime
+		if t_voz >= INTERVALO_VOZ then
+			t_voz = 0
+			core.sound_play("noite_perigosa_voz_noite", { gain = 1.0 }, true)
+		end
+	else
+		t_voz = 0
+	end
+
 	t_spawn = t_spawn + dtime
 	if t_spawn >= 8 then
 		t_spawn = 0
@@ -217,7 +229,10 @@ core.register_globalstep(function(dtime)
 end)
 
 -- Ninguem morre: qualquer dano (bichos, queda, afogamento...) para em 1 de vida.
-core.register_on_player_hpchange(function(player, change)
+core.register_on_player_hpchange(function(player, change, reason)
+	if change < 0 and reason and reason.object and reason.object:is_player() then
+		return 0 -- dano vindo de outro jogador (flechas, armas etc.)
+	end
 	if change < 0 then
 		local hp = player:get_hp()
 		if hp + change < 1 then
@@ -226,3 +241,10 @@ core.register_on_player_hpchange(function(player, change)
 	end
 	return change
 end, true)
+
+-- Sem fogo amigo: jogador nao machuca jogador.
+core.register_on_punchplayer(function(_, hitter)
+	if hitter and hitter:is_player() then
+		return true
+	end
+end)

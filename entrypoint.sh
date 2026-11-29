@@ -36,8 +36,9 @@ CONF=/luanti/minetest.conf
 if [ -f "$CONF" ]; then
   TMP=$(mktemp)
   grep -v -e '^[[:space:]]*enable_damage[[:space:]]*=' \
-          -e '^[[:space:]]*only_peaceful_mobs[[:space:]]*=' "$CONF" > "$TMP" || true
-  printf 'enable_damage = true\nonly_peaceful_mobs = false\n' >> "$TMP"
+          -e '^[[:space:]]*only_peaceful_mobs[[:space:]]*=' \
+          -e '^[[:space:]]*enable_pvp[[:space:]]*=' "$CONF" > "$TMP" || true
+  printf 'enable_damage = true\nonly_peaceful_mobs = false\nenable_pvp = false\n' >> "$TMP"
   cat "$TMP" > "$CONF"
   rm -f "$TMP"
 fi
