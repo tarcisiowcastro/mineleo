@@ -29,4 +29,17 @@ done
 mkdir -p /root/.minetest
 ln -sfn /luanti/mods /root/.minetest/mods
 
+# noite_perigosa precisa de dano ligado (o mod impede que alguem morra:
+# a vida para em 1) e de monstros permitidos. minetest.conf e um arquivo
+# montado (bind mount), entao reescreve o conteudo sem trocar o arquivo.
+CONF=/luanti/minetest.conf
+if [ -f "$CONF" ]; then
+  TMP=$(mktemp)
+  grep -v -e '^[[:space:]]*enable_damage[[:space:]]*=' \
+          -e '^[[:space:]]*only_peaceful_mobs[[:space:]]*=' "$CONF" > "$TMP" || true
+  printf 'enable_damage = true\nonly_peaceful_mobs = false\n' >> "$TMP"
+  cat "$TMP" > "$CONF"
+  rm -f "$TMP"
+fi
+
 exec /usr/games/minetestserver --config /luanti/minetest.conf

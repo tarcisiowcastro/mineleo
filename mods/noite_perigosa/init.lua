@@ -215,3 +215,14 @@ core.register_globalstep(function(dtime)
 	end
 	estava_noite = n
 end)
+
+-- Ninguem morre: qualquer dano (bichos, queda, afogamento...) para em 1 de vida.
+core.register_on_player_hpchange(function(player, change)
+	if change < 0 then
+		local hp = player:get_hp()
+		if hp + change < 1 then
+			return math.min(0, 1 - hp)
+		end
+	end
+	return change
+end, true)
