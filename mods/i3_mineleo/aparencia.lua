@@ -237,21 +237,26 @@ end
 
 -- O I3 so aceita cada peca num espaco fixo (capacete 1, peitoral 2, calca 3,
 -- bota 4, escudo 5) e REMOVE na hora qualquer outra coisa vestida (luvas no
--- espaco 6, ou escudo que caiu no primeiro espaco vazio). Tira essa regra;
--- a reordenacao do I3 (on_update) continua pondo cada peca no lugar.
-if has_armor then
-	minetest.register_on_mods_loaded(function()
-		local cbs = armor.registered_callbacks and armor.registered_callbacks.on_equip
-		if type(cbs) ~= "table" then return end
-		for i, f in ipairs(cbs) do
-			local info = debug.getinfo(f, "S")
-			local src = info and info.source or ""
-			if src:find("armor_disallow", 1, true) or src:find("[/\\]i3[/\\]src[/\\]callbacks%.lua$") then
-				cbs[i] = function() end
-				minetest.log("action", "[i3_mineleo] regra de espacos fixos da armadura do I3 desligada")
+-- espaco 6, ou escudo que caiu no primeiro espaco vazio). Depois dos avisos
+-- de "vestiu", se a peca sumiu do espaco, ela volta. A reordenacao do I3
+-- (on_update) continua pondo cada peca no lugar.
+if has_armor and armor.run_callbacks then
+	local orig_run = armor.run_callbacks
+	armor.run_callbacks = function(self, cb, player, index, stack, ...)
+		local r = orig_run(self, cb, player, index, stack, ...)
+		if cb == "on_equip" and type(index) == "number" and stack and stack.is_empty
+				and not stack:is_empty() and player and player.get_player_name then
+			local _, ainv = self:get_valid_player(player, "[i3_mineleo]")
+			if ainv and ainv:get_stack("armor", index):is_empty() then
+				ainv:set_stack("armor", index, stack)
+				local i3d = minetest.global_exists("i3") and rawget(i3, "data")
+				local d = i3d and i3d[player:get_player_name()]
+				if d then d.armor_disallow = nil end
+				minetest.log("action", ("[i3_mineleo] %s voltou para a armadura (o I3 tinha tirado)"):format(stack:get_name()))
 			end
 		end
-	end)
+		return r
+	end
 end
 
 if has_armor then
