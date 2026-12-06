@@ -108,6 +108,8 @@ local function load()
 		for _, b in ipairs(L.DEFAULT_BLOCOS) do
 			if (b.id == "pets" or b.id == "maos") and not tem[b.id] then table.insert(d.blocos, copy(b)) end
 		end
+		-- v5: a aba Mais volta a aparecer
+		if (d.g.versao or 1) < 5 then d.g.mais_visivel = true end
 		-- v4: Corpo mostra o boneco e Capa ganha icone de capa
 		for _, b in ipairs(d.blocos) do
 			if b.id == "corpo" and (b.icone or "") == "" then b.icone = "@boneco" end
@@ -117,7 +119,7 @@ local function load()
 		storage:set_string(KEY, minetest.serialize(d))
 	end
 end
-L.VERSAO = 4
+L.VERSAO = 5
 load()
 
 function L.blocos() return data.blocos end

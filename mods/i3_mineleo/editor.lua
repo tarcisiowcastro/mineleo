@@ -214,6 +214,17 @@ local function abrir(name)
 end
 i3_mineleo.abrir_editor = abrir
 
+-- Aba "Editar" la embaixo (so para admin): abre o editor do inventario.
+i3.new_tab("mineleo_editar", {
+	description = "Editar",
+	access = function(player) return minetest.check_player_privs(player, { server = true }) end,
+	formspec = function(player, data, fs) end,
+	fields = function(player, data, fields)
+		i3.set_tab(player, "inventory")
+		minetest.after(0.1, abrir, player:get_player_name())
+	end,
+})
+
 local function novo_id(base)
 	local i = 1
 	while L.find(base .. i) do i = i + 1 end

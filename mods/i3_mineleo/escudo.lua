@@ -10,7 +10,7 @@
 --
 -- Escolha no inventario: vista "maos" (botao Mãos, ou no espaco do escudo).
 -- Ajuste (admin, priv server), se ficar fora do lugar:
---   /escudo_ajuste <x> <y> <z> [tamanho] [giro]       escudo na esquerda
+--   /escudo_ajuste <x> <y> <z> [tamanho] [giro] [virar]  escudo na esquerda (virar 180 = desvira)
 --   /mao_ajuste <x> <y> <z> [tamanho] [rx] [ry] [rz]   arma/tocha na esquerda
 -- x, y, z em decimos de bloco a partir do ombro.
 
@@ -21,7 +21,7 @@ local KEY = "i3_mineleo:maos"
 local function num(k, d) return tonumber(storage:get_string(k)) or d end
 
 local function conf_escudo()
-	return num("esc3_x", 2.7), num("esc3_y", 4.5), num("esc3_z", 0), num("esc3_tam", 0.4), num("esc3_giro", 90)
+	return num("esc3_x", 2.7), num("esc3_y", 4.5), num("esc3_z", 0), num("esc3_tam", 0.4), num("esc3_giro", 90), num("esc3_virar", 180)
 end
 local function conf_arma()
 	return num("arma_x", 0), num("arma_y", 6.5), num("arma_z", 1.5), num("arma_tam", 0.3),
@@ -187,9 +187,9 @@ local function atualizar(player)
 		esquerda[name] = o
 	end
 	if escudo then
-		local x, y, z, tam, giro = conf_escudo()
+		local x, y, z, tam, giro, virar = conf_escudo()
 		o:set_properties({ wield_item = item, visual_size = { x = tam, y = tam, z = tam } })
-		o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = 0, y = giro, z = 0 })
+		o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = 0, y = giro, z = virar })
 	else
 		local x, y, z, tam, rx, ry, rz = conf_arma()
 		o:set_properties({ wield_item = item, visual_size = { x = tam, y = tam, z = tam } })
@@ -262,10 +262,11 @@ local function ajuste(prefixo, nomes, uso, conf)
 end
 
 minetest.register_chatcommand("escudo_ajuste", {
-	params = "<x> <y> <z> [tamanho] [giro]",
+	params = "<x> <y> <z> [tamanho] [giro] [virar]",
 	description = "Ajusta onde o escudo fica no braço esquerdo (décimos de bloco)",
 	privs = { server = true },
-	func = ajuste("esc3_", { "x", "y", "z", "tam", "giro" }, "/escudo_ajuste <x> <y> <z> [tamanho] [giro]", conf_escudo),
+	func = ajuste("esc3_", { "x", "y", "z", "tam", "giro", "virar" },
+		"/escudo_ajuste <x> <y> <z> [tamanho] [giro] [virar]", conf_escudo),
 })
 
 minetest.register_chatcommand("mao_ajuste", {
