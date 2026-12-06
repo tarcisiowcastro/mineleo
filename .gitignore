@@ -49,6 +49,10 @@ mods/*
 !mods/mods_removidos/**
 !mods/clima_mineleo
 !mods/clima_mineleo/**
+!mods/montaria
+!mods/montaria/**
+!mods/roupas_mineleo
+!mods/roupas_mineleo/**
 textures/
 *.log
 .idea/

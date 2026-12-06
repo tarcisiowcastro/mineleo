@@ -156,6 +156,11 @@ fi
 # - x_clay: o zip vem sem pasta propria (arquivos direto na raiz).
 # - myboardgames: modpack com 17 jogos (xadrez, damas, uno...). Substitui o
 #   NodeCore Chess, que so roda no jogo NodeCore.
+# - 3d_armor (armaduras, escudos, item visivel na mao), armor_expanded (couro
+#   e tecido), luvas, botas especiais e clothing (roupas em dezenas de cores):
+#   tela do boneco no inventario.
+# - offhand (+ controls): segunda mao (tocha + picareta); wielded_light: o que
+#   ilumina na mao (ou na segunda mao) ilumina em volta.
 zips="
 unifieddyes mt-mods/unifieddyes 35001
 ilights mt-mods/ilights 38401
@@ -172,6 +177,14 @@ player_monoids Byakuren/player_monoids 26974
 lighting_monoid TestificateMods/lighting_monoid 27651
 climate_api TestificateMods/climate_api 27649
 regional_weather TestificateMods/regional_weather 27650
+3d_armor stu/3d_armor 37711
+armor_expanded Crystalwarrior/armor_expanded 13634
+3d_armor_gloves_redo BryanGruik15/3d_armor_gloves_redo 31775
+speed_boots UbuntuJared/speed_boots 8008
+clothing SFENCE/clothing 30723
+controls mt-mods/controls 29873
+offhand SFENCE/offhand 31422
+wielded_light bell07/wielded_light 36618
 "
 echo "$zips" | while read -r dir pkg rel; do
   [ -z "$dir" ] && continue

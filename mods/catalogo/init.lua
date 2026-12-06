@@ -691,10 +691,19 @@ local function get_formspec(player, style)
 
 	-- Lixeira sempre visivel, na mesma linha da barra rapida: arraste (ou no
 	-- celular toque no item e depois na lixeira) para apagar.
-	add(ui.make_trash_slot(rx, L.hotbar_y))
-	add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, L.hotbar_y + 0.35, F("Lixeira")))
-	add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, L.hotbar_y + 0.85,
-		F(s.msg ~= "" and cut(s.msg, 30) or "arraste o item aqui")))
+	-- Segunda mao (mod offhand): tocha, escudo... junto da principal.
+	local tx, title = rx, "Lixeira"
+	local inv = player:get_inventory()
+	if inv and inv.get_size and inv:get_size("offhand") > 0 then
+		add(ui.single_slot(rx, L.hotbar_y, true))
+		add(("list[current_player;offhand;%f,%f;1,1;]"):format(
+			rx + ui.list_img_offset, L.hotbar_y + ui.list_img_offset))
+		tx, title = rx + L.slot + 0.15, "Mão 2 | Lixeira"
+	end
+	add(ui.make_trash_slot(tx, L.hotbar_y))
+	add(("label[%f,%f;%s]"):format(tx + L.slot + 0.15, L.hotbar_y + 0.35, F(title)))
+	add(("label[%f,%f;%s]"):format(tx + L.slot + 0.15, L.hotbar_y + 0.85,
+		F(s.msg ~= "" and cut(s.msg, 26) or "arraste o item aqui")))
 
 	return { formspec = table.concat(fs), draw_inventory = false, draw_item_list = false }
 end

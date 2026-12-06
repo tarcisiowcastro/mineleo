@@ -3,7 +3,7 @@ set -e
 
 WORLD_DIR=/luanti/world
 WORLD_MT="$WORLD_DIR/world.mt"
-MODS="creatura animalia biofuel priviledges_manager unified_inventory mob_spawn_panel cg_plus tree_thinner decor_api craft_ingredients modern edit_skin automobiles_lib automobiles_beetle automobiles_buggy automobiles_catrelle automobiles_coupe automobiles_delorean automobiles_motorcycle automobiles_roadster automobiles_trans_am automobiles_vespa river_flow agua_regional xcompat travelnet turbo_fly mobs mobs_monster dmobs visual_harm_1ndicators worldedit worldedit_commands worldedit_gui worldedit_purge worldedit_shortcommands worldedit_brush airutils steampunk_blimp ww1_planes_lib albatros_d5 sopwith_f1_camel discovery_maps elevator serialize_lib advtrains advtrains_train_track advtrains_freight_train math_isfinite_polyfill areas working_villages building_sign handle_schematics cottages mg_villages mobs_animal village_populate no_lava pickaxe_only always_day trilho_cmd piso_escorregadio multidecor_fix pova other_worlds gravidade_painel ethereal planetas teleportes ajustes_inventario moreblocks ambience awards hangglider bike supercub hidroplane mobs_npc castle_masonry castle_gates castle_lighting castle_shields castle_storage anvil castle_farming castle_weapons crafting_bench orbs_of_time ropes mypaths christmastree size_editer tamanho_jogador modlib character_anim pescaria garrafa_tesouro painel_mineleo noite_perigosa unifieddyes ilights simple_streetlights odw lsw dsw lanterns summer mt_expansion colored_concrete x_clay herbs bench_n_stuff catalogo terreno_plano player_monoids lighting_monoid climate_api regional_weather clima_mineleo vida_comida mods_removidos"
+MODS="creatura animalia biofuel priviledges_manager unified_inventory mob_spawn_panel cg_plus tree_thinner decor_api craft_ingredients modern edit_skin automobiles_lib automobiles_beetle automobiles_buggy automobiles_catrelle automobiles_coupe automobiles_delorean automobiles_motorcycle automobiles_roadster automobiles_trans_am automobiles_vespa river_flow agua_regional xcompat travelnet turbo_fly mobs mobs_monster dmobs visual_harm_1ndicators worldedit worldedit_commands worldedit_gui worldedit_purge worldedit_shortcommands worldedit_brush airutils steampunk_blimp ww1_planes_lib albatros_d5 sopwith_f1_camel discovery_maps elevator serialize_lib advtrains advtrains_train_track advtrains_freight_train math_isfinite_polyfill areas working_villages building_sign handle_schematics cottages mg_villages mobs_animal village_populate no_lava pickaxe_only always_day trilho_cmd piso_escorregadio multidecor_fix pova other_worlds gravidade_painel ethereal planetas teleportes ajustes_inventario moreblocks ambience awards hangglider bike supercub hidroplane mobs_npc castle_masonry castle_gates castle_lighting castle_shields castle_storage anvil castle_farming castle_weapons crafting_bench orbs_of_time ropes mypaths christmastree size_editer tamanho_jogador modlib character_anim pescaria garrafa_tesouro painel_mineleo noite_perigosa unifieddyes ilights simple_streetlights odw lsw dsw lanterns summer mt_expansion colored_concrete x_clay herbs bench_n_stuff catalogo terreno_plano player_monoids lighting_monoid climate_api regional_weather clima_mineleo vida_comida mods_removidos 3d_armor 3d_armor_ui 3d_armor_stand shields wieldview armor_admin armor_wood armor_cactus armor_steel armor_bronze armor_diamond armor_gold armor_mithril armor_crystal armor_nether armor_leather armor_woven 3d_armor_gloves_redo speed_boots clothing controls offhand wielded_light montaria roupas_mineleo"
 
 mkdir -p "$WORLD_DIR"
 touch "$WORLD_MT"
@@ -46,7 +46,8 @@ if [ -f "$CONF" ]; then
           -e '^[[:space:]]*enable_pvp[[:space:]]*=' \
           -e '^[[:space:]]*moreblocks\.stairsplus_in_creative_inventory[[:space:]]*=' \
           -e '^[[:space:]]*regional_weather_snow_griefing[[:space:]]*=' \
-          -e '^[[:space:]]*climate_api_damage[[:space:]]*=' "$CONF" > "$TMP" || true
+          -e '^[[:space:]]*climate_api_damage[[:space:]]*=' \
+          -e '^[[:space:]]*clothing_enable_craft[[:space:]]*=' "$CONF" > "$TMP" || true
   printf 'enable_damage = true\nonly_peaceful_mobs = false\nenable_pvp = false\n' >> "$TMP"
   # As ~50 formas (degrau, laje, rampa...) de cada bloco do More Blocks
   # lotavam o inventario (200+ paginas no celular). Continuam existindo e
@@ -57,6 +58,18 @@ if [ -f "$CONF" ]; then
   printf 'regional_weather_snow_griefing = false\n' >> "$TMP"
   # Clima nao tira vida (granizo e tempestade de areia machucavam).
   printf 'climate_api_damage = false\n' >> "$TMP"
+  # Roupas sem as maquinas de tecer/tingir (pediriam o mod appliances).
+  printf 'clothing_enable_craft = false\n' >> "$TMP"
+  # Configuracoes salvas pelo painel (world/painel.conf) vencem as daqui.
+  PAINEL="$WORLD_DIR/painel.conf"
+  if [ -f "$PAINEL" ]; then
+    awk 'NR==FNR { if ($0 ~ /^[[:space:]]*[^#[:space:]].*=/) { k=$0; sub(/[[:space:]]*=.*/, "", k);
+                     sub(/^[[:space:]]+/, "", k); keys[k]=1 }; next }
+         { k=$0; sub(/[[:space:]]*=.*/, "", k); sub(/^[[:space:]]+/, "", k); if (!(k in keys)) print }' \
+      "$PAINEL" "$TMP" > "$TMP.p"
+    grep -E '^[[:space:]]*[^#[:space:]].*=' "$PAINEL" >> "$TMP.p" || true
+    mv "$TMP.p" "$TMP"
+  fi
   cat "$TMP" > "$CONF"
   rm -f "$TMP"
 fi

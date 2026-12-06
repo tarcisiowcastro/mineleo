@@ -381,6 +381,49 @@ ainda aceita o Luanti 5.6.1):
     Agachar, volta o comportamento antigo (ex.: colocar uma maçã no chão).
   - Configurações: `mineleo.regen`, `mineleo.regen_intervalo`,
     `mineleo.regen_quantidade`, `mineleo.regen_espera`, `mineleo.toque_usa`.
+- **`clima_mineleo`** (mod próprio) — o Climate API regravava o céu a cada
+  ciclo em qualquer altura e brigava com o céu dos planetas e camadas (o
+  céu sumia e voltava). Agora o clima só mexe no céu de quem está na Terra,
+  até Y `water_level + mineleo.clima_y_max` (1000).
+  `mineleo.clima_ceu = false` desliga o céu do clima em todo lugar.
+- **Armaduras, escudos e roupas** — [3D Armor](https://content.luanti.org/packages/stu/3d_armor/)
+  (madeira, cacto, aço, bronze, ouro, diamante, mithril, cristal, nether,
+  **escudos**, suporte de armadura e o item da mão aparecendo no boneco),
+  [Armor Expanded](https://content.luanti.org/packages/Crystalwarrior/armor_expanded/)
+  (couro e tecido), [luvas](https://content.luanti.org/packages/BryanGruik15/3d_armor_gloves_redo/),
+  [botas especiais](https://content.luanti.org/packages/UbuntuJared/speed_boots/)
+  (correr, pular mais) e [Clothing](https://content.luanti.org/packages/SFENCE/clothing/):
+  gorro, camiseta, camisa, regata, calça, bermuda, capuz, luvas e capa em 15
+  cores (as ~1100 combinações de duas cores ficam fora do inventário;
+  `mineleo.roupas_duas_cores = true` traz de volta). Tudo na categoria
+  **Roupas/armadura** do catálogo. Para vestir: ícones de **armadura** e de
+  **roupa** na barra de baixo do inventário (tela do boneco). As máquinas de
+  tecer/tingir do Clothing ficam desligadas (`clothing_enable_craft = false`,
+  forçado pelo `entrypoint.sh`; elas pediriam o mod `appliances`).
+  `roupas_mineleo` (mod próprio) faz a roupa aparecer no boneco junto da
+  skin do Edit Skin, embaixo da armadura.
+- **Segunda mão** ([Offhand](https://content.luanti.org/packages/SFENCE/offhand/)
+  + `controls`) — segure duas coisas: picareta numa mão, tocha na outra. O
+  espaço **"Mão 2"** fica no catálogo, do lado da lixeira (arraste a tocha
+  para lá), ou aperte **aux1 (E)** para trocar o item da mão com a mão 2.
+  Com ferramenta ou mão vazia, o botão direito (no celular: segurar o dedo)
+  coloca o item da mão 2. Com
+  [Wielded Light](https://content.luanti.org/packages/bell07/wielded_light/),
+  tocha, lanterna e afins **iluminam em volta** na mão ou na mão 2.
+- **`montaria`** (mod próprio) — **monte em qualquer bicho** (vaca, cavalo,
+  porco, lobo, urso, dragão, morcego, monstros...) sem sela e sem domar:
+  - mão vazia + botão direito no bicho (no celular: **segurar o dedo** nele);
+  - anda para onde você olha (joystick/direcionais), pula com o pulo, corre
+    segurando aux1 (E);
+  - bicho que voa (dragão, morcego, coruja, pássaro): olhe para cima/baixo e
+    ande para subir/descer; o pulo sobe. Bicho de água nada para cima e
+    para baixo dentro da água;
+  - **descer**: agachar (shift) ou botão direito de novo no bicho;
+  - com item na mão o botão direito faz o de sempre (alimentar, domar,
+    laço, rede...). NPCs (gente) não são montáveis.
+  - Configurações: `mineleo.montaria`, `mineleo.montaria_velocidade` (1.5),
+    `mineleo.montaria_pulo` (6.5), `mineleo.montaria_npc` (false),
+    `mineleo.montaria_monstros` (true).
 
 ⚠️ **Não instalado**: o
 [Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)
