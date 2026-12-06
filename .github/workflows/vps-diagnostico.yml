@@ -104,7 +104,7 @@ jobs:
           echo "::notice title=Erros (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'error|stack traceback|in function|warning' | grep -v mg_generated_map | tail -10 | cut -c1-220 | tr '\n' ';')"
           echo "::notice title=Montaria (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'montaria|i3_mineleo|montar_padrao' | tail -5 | cut -c1-220 | tr '\n' ';')"
           echo "::notice title=I3 no disco::rev $(git -C mods/i3 log -1 --format=%h 2>&1) | mudado: $(git -C mods/i3 status --short 2>&1 | tr '\n' ' ') | world.mt: $(grep -E 'load_mod_(i3|i3_mineleo|unified_inventory|clothing) ' world/world.mt | tr '\n' ' ') | i3_mineleo: $(ls mods/i3_mineleo 2>&1 | tr '\n' ' ')"
-          echo "::notice title=I3 no log::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'i3|unified_inventory|catalogo' | tail -8 | cut -c1-240 | tr '\n' ';')"
+          echo "::notice title=I3 no log::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'i3|unified_inventory|catalogo|could not be found' | tail -8 | cut -c1-240 | tr '\n' ';')"
           # Quedas: o que veio logo antes de cada reinicio (ERROR, traceback).
           echo "::notice title=Erros fatais (3h)::$(docker compose logs --since=3h luanti 2>&1 | grep -E 'ERROR|traceback|in function|Runtime error|Segmentation|Aborted|terminate|core dumped|Killed|out of memory' | grep -v mg_generated_map | tail -25 | cut -c1-260 | tr '\n' ';')"
           echo "::notice title=Memoria (kernel)::$(dmesg 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';') $(journalctl -k --since '3 hours ago' 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';')"
