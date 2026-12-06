@@ -477,6 +477,15 @@ ainda aceita o Luanti 5.6.1):
     `mineleo.montaria_pulo` (6.5), `mineleo.montaria_npc` (false),
     `mineleo.montaria_monstros` (true).
 
+- **`montar_padrao`** (mod próprio) — vale para tudo que se monta ou senta
+  (bicicleta, carros, aviões, bichos, cadeiras): câmera em 3ª pessoa ao
+  subir; **segurar o clique (ou o dedo na tela) ~1 s desce** de qualquer
+  coisa (usa a saída do próprio veículo quando existe). Tempo em
+  `mineleo.descer_segurando`. `/assento subir|descer|zerar` ajusta a altura
+  do assento; com a priv `server` grava para aquele tipo de veículo/bicho.
+  A montaria usa o assento do autor do bicho quando ele define um
+  (`driver_attach_at`) e, nos outros, senta perto do topo das costas.
+
 ⚠️ **Não instalado**: o
 [Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)
 foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).

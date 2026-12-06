@@ -55,6 +55,8 @@ mods/*
 !mods/roupas_mineleo/**
 !mods/i3_mineleo
 !mods/i3_mineleo/**
+!mods/montar_padrao
+!mods/montar_padrao/**
 textures/
 *.log
 .idea/

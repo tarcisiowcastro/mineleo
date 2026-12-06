@@ -175,13 +175,29 @@ function montaria.mount(self, player)
 	self._montaria_rider = name
 	self._montaria_anim = nil
 
-	-- O jogador e preso "dentro" da malha do bicho: posicao e tamanho sao
-	-- multiplicados pelo tamanho visual do bicho, entao compensamos.
-	local seat = math.max(0.2, (cb[5] or 1) - 0.45)
 	local rot = math.deg(self.rotate or 0)
-	player:set_attach(obj, "", { x = 0, y = seat * 10 / sy, z = 0 }, { x = 0, y = rot, z = 0 })
-	player:set_properties({ visual_size = {
-		x = r.player_vs.x / sx, y = r.player_vs.y / sy, z = r.player_vs.z / sx } })
+	-- Ajuste fino do assento por especie (/assento, mod montar_padrao).
+	local ajuste = minetest.global_exists("montar_padrao") and montar_padrao.ajuste(self.name) or 0
+	local dat = self.driver_attach_at
+	if type(dat) == "table" and (dat.y or 0) ~= 0 then
+		-- Bicho feito para montar (mobs_redo): usa o assento que o autor
+		-- dele acertou, igual ao mobs_redo faz.
+		local ds = self.driver_scale or { x = 1, y = 1 }
+		player:set_attach(obj, "", { x = dat.x or 0, y = (dat.y or 0) + ajuste, z = dat.z or 0 },
+			self.player_rotation or { x = 0, y = rot, z = 0 })
+		player:set_properties({ visual_size = {
+			x = r.player_vs.x * (ds.x or 1), y = r.player_vs.y * (ds.y or 1), z = r.player_vs.z * (ds.x or 1) } })
+	else
+		-- O jogador e preso "dentro" da malha do bicho: posicao e tamanho sao
+		-- multiplicados pelo tamanho visual do bicho, entao compensamos.
+		-- Assento nas costas: perto do topo da caixa de colisao (a caixa pode
+		-- comecar abaixo da origem do bicho).
+		local bottom, top = cb[2] or 0, cb[5] or 1
+		local seat = math.max(0.2, bottom + (top - bottom) * 0.85)
+		player:set_attach(obj, "", { x = 0, y = seat * 10 / sy + ajuste, z = 0 }, { x = 0, y = rot, z = 0 })
+		player:set_properties({ visual_size = {
+			x = r.player_vs.x / sx, y = r.player_vs.y / sy, z = r.player_vs.z / sx } })
+	end
 	if player_api and player_api.player_attached then
 		player_api.player_attached[name] = true
 		minetest.after(0.2, function()
@@ -199,7 +215,7 @@ function montaria.mount(self, player)
 		end
 		pcall(player.set_camera, player, { mode = "third" })
 	end
-	minetest.chat_send_player(name, "Montado! Ande para onde olha; agache (shift) para descer.")
+	minetest.chat_send_player(name, "Montado! Ande para onde olha. Para descer: segure o clique (ou agache).")
 end
 
 -- Controle do bicho enquanto montado (no lugar da IA dele).
