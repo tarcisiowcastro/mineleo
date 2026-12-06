@@ -428,14 +428,14 @@ i3_mineleo.register_view("maos", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	for i, t in ipairs({ { "dir", "Mão direita" }, { "esq", "Mão esquerda" } }) do
 		local id = "cp_mo_lado_" .. t[1]
-		if lado == t[1] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+		if lado == t[1] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 		out[#out + 1] = ("button[%.2f,0.2;2.8,0.85;%s;%s]"):format(x + (i - 1) * 2.95, id, F(t[2]))
 	end
 	-- opcoes especiais
 	local auto_txt = lado == "dir" and "O que eu seguro" or "Escudo vestido"
 	local esp = { { "cp_mo_auto", auto_txt, not esc or esc == "" }, { "cp_mo_nada", "Nada", esc == "-" } }
 	for i, e in ipairs(esp) do
-		if e[3] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(e[1]) end
+		if e[3] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(e[1]) end
 		out[#out + 1] = ("button[%.2f,1.15;3.2,0.8;%s;%s]"):format(x + (i - 1) * 3.35, e[1], F(e[2]))
 	end
 	out[#out + 1] = ("tooltip[cp_mo_auto;%s]"):format(F(lado == "dir"
@@ -451,7 +451,7 @@ i3_mineleo.register_view("maos", function(out, player, data, s, x, w, H)
 		local id = "cp_mo_cat_" .. c[1]
 		if cat == c[1] then
 			lista = c[3]
-			out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id)
+			out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id)
 		end
 		out[#out + 1] = ("button[%.2f,2.1;2.3,0.75;%s;%s]"):format(x + (i - 1) * 2.4, id, F(("%s (%d)"):format(c[2], #c[3])))
 	end
@@ -486,7 +486,7 @@ i3_mineleo.register_view("maos", function(out, player, data, s, x, w, H)
 		local ini = math.max(1, math.min(s.mopage - math.floor(cabe / 2), pages - cabe + 1))
 		for pg = ini, math.min(pages, ini + cabe - 1) do
 			local id = "cp_mo_pg_" .. pg
-			if pg == s.mopage then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+			if pg == s.mopage then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 			out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.85;%s;%d]"):format(x + 1.0 + (pg - ini) * (bw + 0.05), fy, bw, id, pg)
 		end
 	else

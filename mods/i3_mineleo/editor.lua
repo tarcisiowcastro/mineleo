@@ -99,7 +99,7 @@ local function formspec(player)
 	local X = 11.2
 	for i, a in ipairs({ { "blocos", "Blocos" }, { "geral", "Geral" } }) do
 		local id = "ed_aba_" .. a[1]
-		if s.aba == a[1] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+		if s.aba == a[1] then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 		out[#out + 1] = ("button[%.2f,0.2;2.4,0.8;%s;%s]"):format(X + (i - 1) * 2.5, id, F(a[2]))
 	end
 	out[#out + 1] = ("button_exit[%.2f,0.2;2.2,0.8;ed_fechar;%s]"):format(24.7 - 2.2, F("Fechar"))
@@ -120,7 +120,7 @@ local function formspec(player)
 		out[#out + 1] = ("field[%.2f,6.6;4.5,0.8;g_cor_botao;%s;%s]"):format(X + 4.8, F("Cor dos botões"), F(fmt(g.cor_botao)))
 		out[#out + 1] = ("field[%.2f,7.9;4.5,0.8;g_fonte;%s;%s]"):format(X, F("Tamanho da letra dos botões"), F(fmt(g.fonte_botao)))
 		out[#out + 1] = ("button[%.2f,9.0;4.5,0.9;g_salvar;%s]"):format(X, F("Salvar"))
-		out[#out + 1] = ("style[g_padrao;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]button[%.2f,9.0;6,0.9;g_padrao;%s]"):format(X + 4.8,
+		out[#out + 1] = ("style[g_padrao;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]button[%.2f,9.0;6,0.9;g_padrao;%s]"):format(X + 4.8,
 			F(s.confirma and "Tocar de novo: apaga tudo!" or "Voltar tudo ao padrão"))
 		out[#out + 1] = ("label[%.2f,10.6;%s]"):format(X, F("Ações dos botões e o que cada bloco faz: aba Blocos."))
 		out[#out + 1] = ("label[%.2f,11.1;%s]"):format(X, F("Lista de todas as opções no chat: /inventario_opcoes"))
@@ -203,7 +203,7 @@ local function formspec(player)
 	out[#out + 1] = ("button[%.2f,%.2f;2.3,0.85;ed_duplicar;%s]"):format(X + 2.4, y, F("Duplicar"))
 	out[#out + 1] = ("button[%.2f,%.2f;2.3,0.85;ed_frente;%s]"):format(X + 4.8, y, F("Para frente"))
 	out[#out + 1] = ("button[%.2f,%.2f;2.3,0.85;ed_tras;%s]"):format(X + 7.2, y, F("Para trás"))
-	out[#out + 1] = ("style[ed_apagar;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]button[%.2f,%.2f;2.3,0.85;ed_apagar;%s]"):format(X + 9.6, y, F("Apagar"))
+	out[#out + 1] = ("style[ed_apagar;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]button[%.2f,%.2f;2.3,0.85;ed_apagar;%s]"):format(X + 9.6, y, F("Apagar"))
 	return table.concat(out)
 end
 

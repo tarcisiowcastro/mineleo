@@ -18,8 +18,8 @@ i3_mineleo = {}
 
 -- Fundo dos botoes: com border=false o Luanti nao desenha fundo nenhum (a
 -- cor some). Uma imagem branca arredondada recebe a cor de cada botao.
-i3_mineleo.CINZA = "#C9CDD3"        -- fundo dos botoes
-i3_mineleo.CINZA_ESCOLHIDO = "#8D939B" -- botao marcado/escolhido
+i3_mineleo.CINZA = "#D3D3D3"        -- fundo dos botoes
+i3_mineleo.CINZA_ESCOLHIDO = "#9A9A9A" -- botao marcado/escolhido
 -- A cor vai "assada" na imagem (o tom do bgcolor do Luanti muda conforme o
 -- tema do cliente e saia esverdeado). bgcolor branco = imagem como esta.
 function i3_mineleo.fundo(cor)

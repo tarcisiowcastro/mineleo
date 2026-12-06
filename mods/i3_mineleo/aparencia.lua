@@ -338,7 +338,7 @@ i3_mineleo.register_view("arm", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	out[#out + 1] = ("button[%.2f,1.15;2.4,0.85;cp_ap_tirar;%s]"):format(x, F("Tirar"))
 	if el == "shield" then
-		out[#out + 1] = ("style[cp_maos;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]button[%.2f,0.2;3.6,0.85;cp_maos;%s]"):format(
+		out[#out + 1] = ("style[cp_maos;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]button[%.2f,0.2;3.6,0.85;cp_maos;%s]"):format(
 			x + w - 6.0, F("Armas e tochas nas mãos"))
 	end
 	if s.amsg and s.amsg ~= "" then

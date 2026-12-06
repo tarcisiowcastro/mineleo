@@ -81,7 +81,7 @@ i3_mineleo.register_view("corpo", function(out, player, data, s, x, w, H)
 	local py = 1.15
 	for i, p in ipairs(PARTES) do
 		local id = "cp_co_parte_" .. p[1]
-		if p[1] == parte then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+		if p[1] == parte then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.75;%s;%s]"):format(
 			x + ((i - 1) % cols) * (bw + 0.1), py + math.floor((i - 1) / cols) * 0.85, bw, id, F(p[2]))
 	end

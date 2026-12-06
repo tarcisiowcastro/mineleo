@@ -184,14 +184,14 @@ local function draw_ajustes(out, player, data, s, x, w, H)
 		local cx = x + ((i - 1) % 3) * 2.5
 		local cy = 1.4 + math.floor((i - 1) / 3) * 1.3
 		local id = "cp_n_" .. n
-		if n == atual then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+		if n == atual then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;2.3,1.1;%s;%d]"):format(cx, cy, id, n)
 	end
 	out[#out + 1] = ("label[%.2f,4.4;%s]"):format(x,
 		F("Menos itens = quadros maiores (melhor para tocar no celular)."))
 	if i3_mineleo.abrir_editor and minetest.check_player_privs(player, { server = true }) then
 		out[#out + 1] = ("label[%.2f,5.4;%s]"):format(x, F("Administração"))
-		out[#out + 1] = ("style[cp_editar_inv;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]button[%.2f,5.8;4.6,1.1;cp_editar_inv;%s]")
+		out[#out + 1] = ("style[cp_editar_inv;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]button[%.2f,5.8;4.6,1.1;cp_editar_inv;%s]")
 			:format(x, F("Editar inventário"))
 		out[#out + 1] = ("tooltip[cp_editar_inv;%s]"):format(
 			F("Muda os botões, posições, ícones e abas do inventário de todo mundo"))

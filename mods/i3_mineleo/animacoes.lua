@@ -205,7 +205,7 @@ i3_mineleo.register_view("anim", function(out, player, data, s, x, w, H)
 		local cx = x + ((i - 1) % cols) * cw
 		local cy = 1.4 + floor((i - 1) / cols) * 1.35
 		local id = "cp_an_" .. o[1]
-		if o[1] == "mj" then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#8D939B;bgimg_middle=4]"):format(id) end
+		if o[1] == "mj" then out[#out + 1] = ("style[%s;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;%.2f,1.2;%s;%s]"):format(cx, cy, cw - 0.15, id, F(o[2]))
 	end
 	out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(x, H - 0.6,
