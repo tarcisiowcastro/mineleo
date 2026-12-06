@@ -56,8 +56,9 @@ L.DEFAULT_BLOCOS = {
 	{ id = "lixeira", tipo = "lixeira", x = 9.1, y = 1.35, tam = 1, rotulo = "Lixo" },
 	{ id = "armadura", tipo = "armadura", x = 3.55, y = 3.7, tam = 1, param = "h" },
 	{ id = "corpo", tipo = "botao", x = 3.55, y = 5.0, w = 1.9, h = 1, rotulo = "Corpo", cor = "#3B8526",
-		acao = "corpo", dica = "Pele, rosto, cabelo, olhos, boca, blusa, calça, calçado" },
-	{ id = "capa", tipo = "botao", x = 5.55, y = 5.0, w = 1.4, h = 1, rotulo = "Capa", acao = "view", param = "capa" },
+		icone = "@boneco", acao = "corpo", dica = "Pele, rosto, cabelo, olhos, boca, blusa, calça, calçado" },
+	{ id = "capa", tipo = "botao", x = 5.55, y = 5.0, w = 1.4, h = 1, rotulo = "Capa", icone = "@capa",
+		acao = "view", param = "capa", dica = "Cor, emblema e borda da capa" },
 	{ id = "montarias", tipo = "botao", x = 7.05, y = 5.0, w = 1.95, h = 1, rotulo = "Montarias",
 		acao = "view", param = "montarias", dica = "Escolha sua montaria terrestre e a voadora" },
 	{ id = "mao2", tipo = "mao2", x = 9.1, y = 5.0, tam = 1, dica = "Segunda mão: arraste uma tocha, escudo..." },
@@ -107,11 +108,16 @@ local function load()
 		for _, b in ipairs(L.DEFAULT_BLOCOS) do
 			if (b.id == "pets" or b.id == "maos") and not tem[b.id] then table.insert(d.blocos, copy(b)) end
 		end
+		-- v4: Corpo mostra o boneco e Capa ganha icone de capa
+		for _, b in ipairs(d.blocos) do
+			if b.id == "corpo" and (b.icone or "") == "" then b.icone = "@boneco" end
+			if b.id == "capa" and (b.icone or "") == "" then b.icone = "@capa" end
+		end
 		d.g.versao = L.VERSAO
 		storage:set_string(KEY, minetest.serialize(d))
 	end
 end
-L.VERSAO = 3
+L.VERSAO = 4
 load()
 
 function L.blocos() return data.blocos end

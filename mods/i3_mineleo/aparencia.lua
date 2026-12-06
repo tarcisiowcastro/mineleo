@@ -55,39 +55,29 @@ minetest.register_on_mods_loaded(function()
 			labels[p[1]] = p[2]
 		end
 	end
-	-- Peca cuja textura do corpo nao existe estraga a camada inteira da
-	-- armadura (nada aparece). Acha a textura certa no mod dela ou usa vazio.
-	local arquivos = {}
-	local function texturas_do_mod(mod)
-		if arquivos[mod] == nil then
-			local set = {}
-			local mp = minetest.get_modpath(mod)
-			for _, f in ipairs(mp and minetest.get_dir_list(mp .. "/textures", false) or {}) do set[f] = true end
-			arquivos[mod] = set
+	-- Peca cuja textura do corpo nao existe em NENHUM mod estraga a camada
+	-- inteira da armadura (nada aparece). So nesse caso usa vazio. A busca
+	-- olha todos os mods e subpastas (armor_steel etc. registram pecas
+	-- "3d_armor:..." com a textura no proprio mod).
+	local todas = {}
+	local function varrer(dir, prof)
+		for _, f in ipairs(minetest.get_dir_list(dir, false) or {}) do todas[f] = true end
+		if prof < 4 then
+			for _, d in ipairs(minetest.get_dir_list(dir, true) or {}) do varrer(dir .. "/" .. d, prof + 1) end
 		end
-		return arquivos[mod]
 	end
-	for item, def in pairs(minetest.registered_items) do
-		local el = element_of(item)
-		local mod = item:match("^([^:]+):")
-		if el and mod and def.texture ~= "" then
-			local tex = (def.texture or item:gsub("%:", "_")):gsub("%.png$", "") .. ".png"
-			local set = texturas_do_mod(mod)
-			if next(set) and not set[tex] then
-				local mat = item:match("_([%a]+)$") or ""
-				local achou
-				for f in pairs(set) do
-					local fl = f:lower()
-					if fl:find(mat, 1, true) and not fl:find("inv") and not fl:find("preview")
-						and not fl:find("item") and not fl:find("icon") then
-						achou = f
-						break
-					end
+	for _, mod in ipairs(minetest.get_modnames()) do
+		local mp = minetest.get_modpath(mod)
+		if mp then pcall(varrer, mp .. "/textures", 0) end
+	end
+	if next(todas) then
+		for item, def in pairs(minetest.registered_items) do
+			if element_of(item) and def.texture ~= "" then
+				local tex = item_texture(item)
+				if tex and not tex:find("[%^%[%(]") and not todas[tex] then
+					minetest.log("action", ("[i3_mineleo] textura %s nao existe para %s; usando vazio"):format(tex, item))
+					minetest.override_item(item, { texture = "blank.png" })
 				end
-				minetest.log("action", ("[i3_mineleo] textura %s nao existe para %s; usando %s"):format(
-					tex, item, achou or "nenhuma"))
-				minetest.override_item(item, { texture = achou or "blank.png",
-					preview = def.preview or (achou or "blank.png") })
 			end
 		end
 	end
@@ -243,6 +233,25 @@ local function garantir_espacos(player)
 	if ainv:get_size("armor") < precisa then ainv:set_size("armor", precisa) end
 	local pinv = player:get_inventory()
 	if pinv:get_size("armor") > 0 and pinv:get_size("armor") < precisa then pinv:set_size("armor", precisa) end
+end
+
+-- O I3 so aceita cada peca num espaco fixo (capacete 1, peitoral 2, calca 3,
+-- bota 4, escudo 5) e REMOVE na hora qualquer outra coisa vestida (luvas no
+-- espaco 6, ou escudo que caiu no primeiro espaco vazio). Tira essa regra;
+-- a reordenacao do I3 (on_update) continua pondo cada peca no lugar.
+if has_armor then
+	minetest.register_on_mods_loaded(function()
+		local cbs = armor.registered_callbacks and armor.registered_callbacks.on_equip
+		if type(cbs) ~= "table" then return end
+		for i, f in ipairs(cbs) do
+			local info = debug.getinfo(f, "S")
+			local src = info and info.source or ""
+			if src:find("armor_disallow", 1, true) or src:find("[/\\]i3[/\\]src[/\\]callbacks%.lua$") then
+				cbs[i] = function() end
+				minetest.log("action", "[i3_mineleo] regra de espacos fixos da armadura do I3 desligada")
+			end
+		end
+	end)
 end
 
 if has_armor then

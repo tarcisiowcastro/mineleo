@@ -7,7 +7,7 @@ local F = minetest.formspec_escape
 local ui = unified_inventory
 
 -- Ja existem no inventario (receitas, craft, catalogo, roupas do boneco).
-local SKIP = { craft = true, craftguide = true, catalogo = true, clothing = true, edit_skin = true }
+local SKIP = { craft = true, craftguide = true, catalogo = true, clothing = true }
 
 local COLS, ROWS = 3, 8
 local PER_PAGE = COLS * ROWS
@@ -97,6 +97,14 @@ end
 
 minetest.register_on_leaveplayer(function(player)
 	page[player:get_player_name()] = nil
+end)
+
+-- O Edit Skin cria uma aba propria la embaixo; ele fica so aqui no Mais.
+minetest.register_on_mods_loaded(function()
+	-- so esconde (tirar da lista mudaria o numero das outras abas)
+	for _, def in ipairs(i3.tabs or {}) do
+		if def.name == "edit_skin" then def.access = function() return false end end
+	end
 end)
 
 i3.new_tab("mineleo_mais", {

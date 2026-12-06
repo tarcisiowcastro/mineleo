@@ -166,7 +166,7 @@ local function formspec(player)
 	if b.tipo == "botao" or b.tipo == "texto" then
 		out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_cor;%s;%s]"):format(X, y, F("Cor (#RRGGBB)"), F(fmt(b.cor)))
 		if b.tipo == "botao" then
-			out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_ico;%s;%s]"):format(X + 4.8, y, F("Ícone: item (mod:item) ou imagem .png"), F(fmt(b.icone)))
+			out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_ico;%s;%s]"):format(X + 4.8, y, F("Ícone: mod:item, imagem .png, @boneco ou @capa"), F(fmt(b.icone)))
 		end
 		y = y + 1.3
 	end

@@ -150,13 +150,18 @@ end
 local function draw_cats(out, player, data, s, x, w, H)
 	out[#out + 1] = ("label[%.2f,0.6;%s]"):format(x, F("Escolha a categoria"))
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
+	-- busca em todos os itens direto daqui
+	out[#out + 1] = ("field[%.2f,1.15;%.2f,0.9;cp_busca;;%s]field_close_on_enter[cp_busca;false]")
+		:format(x, w - 1.1, F(s.busca_txt or ""))
+	out[#out + 1] = ("button[%.2f,1.15;1,0.9;cp_buscar;%s]tooltip[cp_buscar;%s]")
+		:format(x + w - 1.0, F("Ir"), F("Buscar em todos os itens"))
 	local cats = catalogo.visible_categories()
 	local cellw, cellh = 3.6, 1.15
 	local cols = math.max(1, math.floor((w + 0.1) / cellw))
 	cellw = (w + 0.1) / cols
 	for i, c in ipairs(cats) do
 		local cx = x + ((i - 1) % cols) * cellw
-		local cy = 1.3 + math.floor((i - 1) / cols) * cellh
+		local cy = 2.3 + math.floor((i - 1) / cols) * cellh
 		local id = "cp_cat_" .. c.id
 		if c.id == s.cat then
 			out[#out + 1] = ("box[%.2f,%.2f;%.2f,%.2f;#3B8526]"):format(cx - 0.05, cy - 0.05, cellw, cellh - 0.05)
@@ -248,6 +253,8 @@ local function on_fields(player, formname, f)
 	if f.cp_busca then s.busca_txt = f.cp_busca end
 	if f.cp_buscar or f.key_enter_field == "cp_busca" then
 		s.busca = ((f.cp_busca or ""):match("^%s*(.-)%s*$"))
+		-- buscando na tela de categorias: procura em todos os itens
+		if s.view == "cats" and s.busca ~= "" and catalogo.CAT_BY_ID.todos then s.cat = "todos" end
 		s.page, s.msg, s.view, changed = 1, "", "itens", true
 	elseif f.cp_limpar then
 		s.busca, s.busca_txt, s.page, s.msg, changed = "", "", 1, "", true

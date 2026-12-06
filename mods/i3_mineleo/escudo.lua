@@ -21,7 +21,7 @@ local KEY = "i3_mineleo:maos"
 local function num(k, d) return tonumber(storage:get_string(k)) or d end
 
 local function conf_escudo()
-	return num("esc2_x", -2.2), num("esc2_y", 4.5), num("esc2_z", 0), num("esc2_tam", 0.42), num("esc2_giro", 90)
+	return num("esc3_x", 2.7), num("esc3_y", 4.5), num("esc3_z", 0), num("esc3_tam", 0.4), num("esc3_giro", 90)
 end
 local function conf_arma()
 	return num("arma_x", 0), num("arma_y", 6.5), num("arma_z", 1.5), num("arma_tam", 0.3),
@@ -253,7 +253,7 @@ minetest.register_chatcommand("escudo_ajuste", {
 	params = "<x> <y> <z> [tamanho] [giro]",
 	description = "Ajusta onde o escudo fica no braço esquerdo (décimos de bloco)",
 	privs = { server = true },
-	func = ajuste("esc2_", { "x", "y", "z", "tam", "giro" }, "/escudo_ajuste <x> <y> <z> [tamanho] [giro]", conf_escudo),
+	func = ajuste("esc3_", { "x", "y", "z", "tam", "giro" }, "/escudo_ajuste <x> <y> <z> [tamanho] [giro]", conf_escudo),
 })
 
 minetest.register_chatcommand("mao_ajuste", {

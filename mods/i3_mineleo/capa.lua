@@ -69,6 +69,7 @@ local function textura(p)
 	return tex
 end
 i3_mineleo.capa_textura = textura
+i3_mineleo.capa_cor = function(player) return prefs(player).cor end
 
 ---------------------------------------------------------------------------
 -- Entidade

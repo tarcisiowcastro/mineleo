@@ -133,11 +133,43 @@ DESENHO.texto = function(out, player, b)
 	out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x, b.y, txt)
 end
 
+-- Icones especiais: "@boneco" (o boneco do jogador, com a roupa de agora)
+-- e "@capa" (desenho de capa na cor escolhida).
+local function botao_especial(out, player, b, id, w, h)
+	local ic = b.icone or ""
+	local label = b.rotulo or ""
+	if ic == "@capa" then
+		local cor = i3_mineleo.capa_cor and i3_mineleo.capa_cor(player) or "#7B1F2B"
+		local img = "i3_mineleo_capa_icone.png^[multiply:" .. (cor or "#7B1F2B")
+		out[#out + 1] = ("image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;]"):format(b.x, b.y, w, h, F("blank.png"), id)
+		local s = math.min(h - 0.1, w * 0.45)
+		out[#out + 1] = ("image[%.2f,%.2f;%.2f,%.2f;%s]"):format(b.x + 0.08, b.y + (h - s) / 2, s, s, F(img))
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x + s + 0.15, b.y + h / 2, F(label))
+		return true
+	elseif ic == "@boneco" then
+		-- fundo, boneco e texto; por cima um botao transparente pega o toque
+		out[#out + 1] = ("box[%.2f,%.2f;%.2f,%.2f;%s]"):format(b.x, b.y, w, h,
+			(b.cor or "") ~= "" and b.cor or (L.g("cor_botao") or "#3a3d45"))
+		local mw = math.min(w * 0.45, h * 0.6)
+		out[#out + 1] = i3_mineleo.model(player, b.x + 0.02, b.y + 0.02, mw, h - 0.04, id .. "_m")
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x + mw + 0.1, b.y + h / 2, F(label))
+		out[#out + 1] = ("style[%s;bgcolor=#00000000;bgimg=blank.png;border=false]"):format(id)
+		out[#out + 1] = ("image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;]"):format(b.x, b.y, w, h, F("blank.png"), id)
+		return true
+	end
+end
+
 DESENHO.botao = function(out, player, b)
 	local id = "cp_bl_" .. b.id
 	local w, h = num(b.w, 2), num(b.h, 1)
-	if (b.cor or "") ~= "" then out[#out + 1] = ("style[%s;bgcolor=%s]"):format(id, b.cor) end
-	out[#out + 1] = icone(b, id, b.x, b.y, w, h, b.rotulo or "")
+	if b.icone == "@boneco" then
+		botao_especial(out, player, b, id, w, h)
+	else
+		if (b.cor or "") ~= "" then out[#out + 1] = ("style[%s;bgcolor=%s]"):format(id, b.cor) end
+		if not botao_especial(out, player, b, id, w, h) then
+			out[#out + 1] = icone(b, id, b.x, b.y, w, h, b.rotulo or "")
+		end
+	end
 	if (b.dica or "") ~= "" then out[#out + 1] = ("tooltip[%s;%s]"):format(id, F(b.dica)) end
 end
 
