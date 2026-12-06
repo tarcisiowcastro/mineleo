@@ -97,6 +97,11 @@ jobs:
           echo "::notice title=Backups::$(ls /root/mineleo-backups/mineleo-*.tar.gz 2>/dev/null | wc -l) arquivos, $(du -sh /root/mineleo-backups 2>/dev/null | cut -f1)"
           echo "::notice title=Docker::$(docker system df --format '{{.Type}} {{.Size}} (liberavel {{.Reclaimable}})' 2>/dev/null | tr '\n' ';')"
           echo "::notice title=Maiores pastas em /root::$(du -sh /root/* 2>/dev/null | sort -rh | head -6 | tr '\n' ';' | tr '\t' ' ')"
+          cd /root/mineleo
+          echo "::notice title=Commit na VPS::$(git log --oneline -1) | catalogo no world.mt: $(grep -c '^load_mod_catalogo = true' world/world.mt) | pasta: $(ls -d mods/catalogo 2>/dev/null)"
+          echo "::notice title=Log do catalogo::$(docker compose logs luanti 2>&1 | grep -i 'catalogo' | tail -5 | tr '\n' ';')"
+          echo "::notice title=Erros ao iniciar::$(docker compose logs --since=3h luanti 2>&1 | grep -iE 'error|could not be found|warning.*catalogo' | tail -8 | tr '\n' ';')"
+          echo "::notice title=painel.conf::$(grep -E '^[^#]*=' world/painel.conf 2>/dev/null | tr '\n' ';')"
           EOF
 
       - name: Coletar diagnostico
