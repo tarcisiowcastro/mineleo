@@ -111,24 +111,52 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   túnel a partir do mar abaixo do nível do mar, enche a cavidade fechada com
   água do mar. Não mexe em rios nem em terreno aberto, e o alcance da água
   fica no padrão do jogo (rio = 2, mar = 8).
-- **`painel_mineleo`** (mod próprio) — botão com ícone de livro na barra fixa
-  do inventário (unified_inventory), o atalho **segurar Shift + E** (meio
-  segundo; não dispara dentro de veículos) ou `/painel` abre uma janela com abas
-  que aciona todos os mods próprios sem digitar comando:
-  - **Construção**: trilhos, cavar túnel, ladeira, replicar bloco da mão,
-    **aplainar aqui**, desfazer (campos de quantidade, altura, largura e
-    raio do aplainar).
-  - **Água**: alcance do escoamento (1 a 8 ou padrão, rio/mar, seleção do
-    WorldEdit ou raio), ver alcance local, contar/remover/parar a remoção de
-    água (mar, rio ou ambos; área, raio, altura mínima e máxima).
-  - **Mundo**: dia fixo liga/desliga/estado, turbo, povoar vilas, apagar tudo
-    na seleção do WorldEdit.
-  - **Casas e bichos**: catálogo de casas, recolher deed, invocar animais e
-    monstros, pescar.
-  - **Itens**: vara de pesca, manipulador, garrafa do tesouro, piso
-    escorregadio.
-  Cada botão chama o comando por baixo, então os privilégios continuam os
-  mesmos. Os comandos de chat continuam funcionando.
+- **`painel_mineleo`** (mod próprio) — **o "faz tudo" do admin**. Abre pelo
+  botão com ícone de livro na barra do inventário, por `/painel` ou pelo
+  atalho (padrão: **segurar Agachar + E** meio segundo; não dispara montado
+  ou em veículo). Menu de abas à esquerda:
+  - **Construção**: trilhos, cavar túnel, ladeira, replicar, desfazer,
+    **aplainar** (raio, altura e aterro) e os limites do aplainar.
+  - **Água**: alcance do escoamento, ver água, contar/remover água, e se o
+    mar enche túneis.
+  - **Mundo**: dia fixo (e a hora dele), velocidade do tempo, lava, % de
+    árvores, povoar vilas (e de quanto em quanto tempo), terreno plano, só
+    picareta, limpar lava, WorldEdit.
+  - **Clima**: forçar chuva, tempestade, neve, nevasca, granizo, neblina,
+    tempestade de areia ou pólen (on/off/automático) e as opções do clima
+    (céu, dano, partículas, sons, neve acumulando, gelo, poças, raios,
+    temperatura).
+  - **Casas e bichos**: catálogo de casas, recolher deed, **escrituras e ovos**
+    (`/itens_admin`), invocar, pescar; distâncias do tesouro, espaço entre
+    casas, alcance da pesca, coleira dos bichos.
+  - **Noite perigosa**: monstros, quantidade, dano, sons, voz, avisos,
+    ninguém morre, sem PvP.
+  - **Jogadores**: encher a vida de todos; vida que volta sozinha, toque do
+    celular, turbo, **montaria** (velocidade, pulo, monstros, NPCs).
+  - **Itens**: vara de pesca, manipulador, garrafa, piso escorregadio,
+    escrituras e ovos.
+  - **Inventário**: **ordem e visibilidade dos ícones da barra** (setas ^ v e
+    "ver"), tamanho dos ícones e dos quadros do catálogo, espaços da barra
+    rápida, se abre no catálogo, o que fica escondido (escrituras/ovos,
+    ingredientes e exceções, roupas de duas cores, formas do More Blocks).
+  - **Atalhos**: gesto do painel e **4 atalhos** (gesto → ação: casas,
+    bichos, turbo, dia fixo, desfazer, aplainar, pescar, encher vida...),
+    tempo de segurar, tecla da mão 2, e como mudar os **botões da tela do
+    celular** (isso é do aplicativo: nas versões recentes do Luanti, menu de
+    pausa > configurações de toque/editar layout; o app 5.6 não permite).
+  - **Servidor**: mensagem ao entrar, máximo de jogadores, criativo, dano,
+    privilégios iniciais, distâncias; **Reiniciar agora / em 1 minuto /
+    cancelar**.
+  - **Avançado**: **todas as configurações de todos os mods** (lidas dos
+    `settingtypes.txt`), com busca, descrição, padrão e valor (amarelo =
+    mudada), e um campo para qualquer chave. `name`, `port`, `secure.*` e
+    afins ficam bloqueados.
+  Botões chamam os comandos por baixo (mesmos privilégios). **Configurar
+  exige o privilégio `server`.** A mudança vale na hora e fica gravada em
+  `world/painel.conf`; o `entrypoint.sh` junta esse arquivo ao
+  `minetest.conf` a cada início (o painel vence), então **não precisa
+  deploy**. O que tem `*` só vale depois de "Reiniciar" (aba Servidor; o
+  Docker sobe o servidor de novo sozinho).
 - **`agua_regional`** (mod próprio) — alcance de escoamento da água por área.
   Reconhece toda água registrada por qualquer mod (mar, rio e as águas dos
   planetas; a lista sai no log ao iniciar: `aguas reconhecidas`), cria
