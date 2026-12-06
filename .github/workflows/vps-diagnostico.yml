@@ -99,6 +99,8 @@ jobs:
           echo "::notice title=Luvas init::$(cat mods/3d_armor_gloves_redo/init.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
           echo "::notice title=Plantar - mods::$(ls mods | grep -iE 'farm|seed|plant|herb|ethereal' | tr '\n' ' ') | world.mt: $(grep -iE 'load_mod_[a-z_]*(farm|seed|plant)' world/world.mt | tr '\n' ' ') | jogo: $(ls /usr/share/luanti/games/*/mods 2>/dev/null | grep -iE 'farm' | tr '\n' ' ')$(docker compose exec -T luanti sh -c 'ls -d /usr/share/*/games/*/mods/farming 2>/dev/null' 2>&1 | tr '\n' ' ')"
           echo "::notice title=Plantar - log (6h)::$(docker compose logs --since=6h luanti 2>&1 | grep -iE 'seed|semente|plant|farming|protect|place' | grep -v mg_generated | tail -15 | cut -c1-240 | tr '\n' ';')"
+          echo "::notice title=Luz na mao - mods::existe: $(ls -d mods/wielded_light mods/offhand 2>&1 | tr '\n' ' ') | world.mt: $(grep -E 'load_mod_(wielded_light|offhand|farming) ' world/world.mt | tr '\n' ' ') | api: $(grep -hoE '^function wielded_light\.[a-z_]+\([^)]*\)|^wielded_light\.[a-z_]+ = function\([^)]*\)' mods/wielded_light/*.lua 2>&1 | head -20 | tr '\n' ' ')"
+          echo "::notice title=Luz na mao - log::$(docker compose logs --since=6h luanti 2>&1 | grep -iE 'wielded_light|offhand' | tail -5 | cut -c1-200 | tr '\n' ';') ."
           echo "::notice title=Plantar - offhand::$(grep -nE 'on_place|item_place|secondary|rightclick|register_on' mods/offhand/init.lua 2>&1 | head -20 | L3)"
           echo "::notice title=I3 armadura::$(sed -n '75,135p' mods/i3/src/callbacks.lua 2>&1 | L3)"
           echo "::notice title=offhand attach::$(grep -nE -B2 -A8 'set_attach' mods/offhand/init.lua 2>&1 | head -40 | L3)"
