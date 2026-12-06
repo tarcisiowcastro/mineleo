@@ -102,6 +102,10 @@ jobs:
           echo "::notice title=Log do catalogo::$(docker compose logs luanti 2>&1 | grep -i 'catalogo' | tail -5 | tr '\n' ';')"
           echo "::notice title=Erros ao iniciar::$(docker compose logs --since=3h luanti 2>&1 | grep -iE 'error|could not be found|warning.*catalogo' | tail -8 | tr '\n' ';')"
           echo "::notice title=painel.conf::$(grep -E '^[^#]*=' world/painel.conf 2>/dev/null | tr '\n' ';')"
+          # Quem depende do Unified Inventory e quem ja suporta o I3.
+          echo "::notice title=Usam unified_inventory::$(grep -rlE 'unified_inventory' mods --include=*.lua --include=mod.conf 2>/dev/null | grep -v '^mods/unified_inventory/' | cut -d/ -f2 | sort | uniq -c | tr '\n' ';')"
+          echo "::notice title=Suportam i3::$(grep -rlE 'i3\.|\"i3\"|depends.*i3' mods --include=*.lua --include=mod.conf 2>/dev/null | cut -d/ -f2 | sort -u | tr '\n' ';')"
+          echo "::notice title=Mods so na VPS (nao versionados)::$(cd mods && for d in */; do d=${d%/}; git -C /root/mineleo ls-files --error-unmatch "mods/$d" >/dev/null 2>&1 || [ -d "$d/.git" ] || echo -n "$d "; done)"
           EOF
 
       - name: Coletar diagnostico
