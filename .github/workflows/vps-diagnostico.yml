@@ -97,6 +97,8 @@ jobs:
           L2() { tr '\n' ' ' | tr -cd '[:alnum:] _.,:-' | cut -c1-4000; }
           L3() { tr '\n\t' '  ' | tr -cd '[:alnum:] _.,:=(){}/#-' | cut -c1-4000; }
           echo "::notice title=Luvas init::$(cat mods/3d_armor_gloves_redo/init.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
+          echo "::notice title=Vagoes::$(docker compose logs --since=1h luanti 2>&1 | grep -E 'trilho_cmd' | tail -3 | cut -c1-200 | tr '
+' ';') ."
           echo "::notice title=Plantar - mods::$(ls mods | grep -iE 'farm|seed|plant|herb|ethereal' | tr '\n' ' ') | world.mt: $(grep -iE 'load_mod_[a-z_]*(farm|seed|plant)' world/world.mt | tr '\n' ' ') | jogo: $(ls /usr/share/luanti/games/*/mods 2>/dev/null | grep -iE 'farm' | tr '\n' ' ')$(docker compose exec -T luanti sh -c 'ls -d /usr/share/*/games/*/mods/farming 2>/dev/null' </dev/null 2>&1 | tr '\n' ' ')"
           echo "::notice title=Plantar - log (6h)::$(docker compose logs --since=6h luanti 2>&1 | grep -iE 'seed|semente|plant|farming|protect|place' | grep -v mg_generated | tail -15 | cut -c1-240 | tr '\n' ';')"
           echo "::notice title=Luz na mao - mods::existe: $(ls -d mods/wielded_light mods/offhand 2>&1 | tr '\n' ' ') | world.mt: $(grep -E 'load_mod_(wielded_light|offhand|farming) ' world/world.mt | tr '\n' ' ') | api: $(grep -hoE '^function wielded_light\.[a-z_]+\([^)]*\)|^wielded_light\.[a-z_]+ = function\([^)]*\)' mods/wielded_light/*.lua 2>&1 | head -20 | tr '\n' ' ')"
