@@ -22,6 +22,12 @@ ufw allow 30000/udp
 
 Os diretórios `world/` e `mods/` são persistidos via volume no host.
 
+**Versão:** Luanti **5.15** (pacotes `luanti-server` e `luanti-game-minetest`
+do Debian testing "forky"; até 06/12/2026 era o 5.6.1 do bookworm). O mapa
+salvo pelo 5.15 não abre mais no 5.6: para voltar de versão, restaure um
+backup de `/root/mineleo-backups` de antes da troca. Jogadores precisam de
+cliente recente (o app atual da loja serve).
+
 ## Cliente (celular/PC)
 
 1. Baixe o app **Luanti** (gratuito):
@@ -450,12 +456,15 @@ ainda aceita o Luanti 5.6.1):
     branco com fundo escuro em cima dele), **Ficar parado**, **Acompanhar** (segue você;
     se você voar, teleportar ou ele empacar num obstáculo, aparece do seu
     lado; com você voando alto sem chão embaixo, flutua junto), **Passear** (anda
-    solto) e **Liberar** (deixa de ter dono). Bicho de outro jogador só o
+    solto), **Personalizar** (11 cores por cima da pele dele, tamanho
+    pequeno/normal/grande/gigante e brilho no escuro) e **Liberar** (deixa
+    de ter dono; a aparência escolhida continua). Bicho de outro jogador só o
     dono (ou admin) mexe;
   - bicho com dono **não toma dano** (de jogador, monstro, queda, lava,
     explosão) e não some sozinho. Dono, nome e ordem ficam salvos;
   - ao montar a câmera vai para 3ª pessoa (só com servidor e cliente
-    Luanti 5.12+; no 5.6 atual não faz nada);
+    Luanti 5.12+: o servidor roda 5.15 desde 06/12/2026; o jogador precisa
+    de cliente 5.12 ou mais novo);
   - anda para onde você olha (joystick/direcionais), pula com o pulo, corre
     segurando aux1 (E);
   - bicho que voa (dragão, morcego, coruja, pássaro): olhe para cima/baixo e

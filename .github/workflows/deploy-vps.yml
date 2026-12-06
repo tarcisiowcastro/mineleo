@@ -91,6 +91,14 @@ jobs:
           # Backup no maximo a cada 6 horas no deploy automatico (cada um tem
           # ~1 GB e o disco enchia com varios deploys no mesmo dia). Rodando
           # o workflow na mao com backup marcado, faz sempre.
+          # Troca de versao do Luanti (Dockerfile mudou): o mapa e convertido
+          # para o formato novo e nao volta para a versao antiga. Backup novo
+          # sempre, mesmo havendo um recente.
+          git fetch -q origin "$BRANCH"
+          if git diff --name-only HEAD "origin/$BRANCH" | grep -qx 'Dockerfile'; then
+            echo "== Dockerfile mudou (versao do Luanti): backup obrigatorio"
+            DO_BACKUP=force
+          fi
           RECENTE=$(find /root/mineleo-backups -name 'mineleo-*.tar.gz' -mmin -360 2>/dev/null | head -1)
           if [ "$DO_BACKUP" = "force" ] || { [ "$DO_BACKUP" = "true" ] && [ -z "$RECENTE" ]; }; then
             echo "== Backup do mundo"
@@ -128,7 +136,7 @@ jobs:
           echo "== Aguardando o servidor"
           sleep 20
           docker compose ps
-          echo "::notice title=Versao do servidor::$(docker compose exec -T luanti dpkg-query -W -f '${Package} ${Version}' minetest-server 2>/dev/null)"
+          echo "::notice title=Versao do servidor::$(docker compose exec -T luanti sh -c "dpkg-query -W -f '\${Package} \${Version} ' luanti-server minetest-server luanti-game-minetest 2>/dev/null")"
           docker compose logs --tail=60 luanti 2>&1
           if docker compose logs --tail=200 luanti 2>&1 | grep -qiE "ModError|Runtime error|Failed to load and run"; then
             echo "Erro de mod detectado nos logs acima."

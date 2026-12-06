@@ -26,8 +26,40 @@ done
 
 # minetestserver only scans /root/.minetest/mods for global mods; it has no
 # flag to point it at another path, so link our bind-mounted /luanti/mods in.
+# O Luanti novo pode usar ~/.luanti: as duas pastas sao a mesma.
 mkdir -p /root/.minetest
 ln -sfn /luanti/mods /root/.minetest/mods
+[ -e /root/.luanti ] || ln -s /root/.minetest /root/.luanti
+
+# Jogo base: o mundo usa "gameid = minetest" (nome do 5.6 do Debian). No
+# Luanti novo o pacote instala a pasta como minetest_game; se nao existir
+# um jogo com o nome que o mundo pede, cria um atalho com esse nome.
+GAMEID=$(sed -n 's/^gameid[[:space:]]*=[[:space:]]*//p' "$WORLD_MT" | tail -1)
+GAME_DIRS="/usr/share/games/luanti/games /usr/share/luanti/games /usr/share/games/minetest/games /usr/share/minetest/games /root/.minetest/games"
+found=""
+for d in $GAME_DIRS; do
+  if [ -d "$d/$GAMEID" ]; then found="$d/$GAMEID"; fi
+done
+if [ -z "$found" ]; then
+  for d in $GAME_DIRS; do
+    for g in minetest_game minetest; do
+      if [ -z "$found" ] && [ -f "$d/$g/game.conf" ]; then found="$d/$g"; fi
+    done
+  done
+  if [ -n "$found" ]; then
+    mkdir -p /root/.minetest/games
+    ln -sfn "$found" "/root/.minetest/games/$GAMEID"
+    echo "jogo base: $GAMEID -> $found"
+  else
+    echo "AVISO: jogo base '$GAMEID' nao encontrado em: $GAME_DIRS"
+  fi
+fi
+
+# Binario do servidor: luantiserver no Luanti novo, minetestserver no antigo.
+SERVER_BIN=""
+for b in /usr/games/luantiserver /usr/bin/luantiserver /usr/games/minetestserver /usr/bin/minetestserver; do
+  if [ -z "$SERVER_BIN" ] && [ -x "$b" ]; then SERVER_BIN="$b"; fi
+done
 
 # Textura enviada pelo servidor (textures/server, baixada pelo
 # install-mods.sh): o Luanti le <usuario>/textures/server com prioridade
@@ -102,4 +134,5 @@ if [ -d "$PACK" ]; then
   fi
 fi
 
-exec /usr/games/minetestserver --config /luanti/minetest.conf
+echo "servidor: ${SERVER_BIN:-nao encontrado}"
+exec "${SERVER_BIN:-/usr/games/minetestserver}" --config /luanti/minetest.conf
