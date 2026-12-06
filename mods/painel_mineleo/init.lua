@@ -163,6 +163,8 @@ pages[4] = function()
 		button(0.5, 1.2, 3.6, "b_casas", "Catálogo de casas"),
 		button(4.5, 1.2, 4.6, "b_recolher", "Recolher deed mais próximo"),
 
+		button(9.5, 1.2, 4.0, "b_admin_itens", "Escrituras e ovos"),
+
 		section(0.5, 2.7, "Invocar"),
 		button(0.5, 3.1, 3.6, "b_bichos", "Animais"),
 		button(4.5, 3.1, 3.6, "b_monstros", "Monstros e dragões"),
@@ -272,6 +274,7 @@ local function own_window(cmd)
 	end
 end
 actions.b_casas = own_window("casas")
+actions.b_admin_itens = own_window("itens_admin")
 actions.b_bichos = own_window("bichos")
 actions.b_monstros = own_window("monstros")
 

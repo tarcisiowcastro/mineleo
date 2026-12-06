@@ -661,37 +661,40 @@ local function get_formspec(player, style)
 		y = y + HEAD_H + 0.2
 	else
 		local ccols = 2
-		local cell_w = (rw - 0.1 * (ccols - 1)) / ccols
-		local text_w = cell_w - CAT_H - 0.05
 		local cats = visible_categories()
+		-- As categorias encolhem para nunca cobrir a lixeira (na linha da
+		-- barra rapida).
+		local rows = math.ceil(#cats / ccols)
+		local cat_spc = math.min(CAT_SPC, (L.hotbar_y - 0.15 - y) / rows)
+		local cat_h = cat_spc - 0.1
+		local cell_w = (rw - 0.1 * (ccols - 1)) / ccols
+		local text_w = cell_w - cat_h - 0.05
 		for i, c in ipairs(cats) do
 			local col = (i - 1) % ccols
 			local row = math.floor((i - 1) / ccols)
 			local x = rx + col * (cell_w + 0.1)
-			local cy = y + row * CAT_SPC
+			local cy = y + row * cat_spc
 			local ico_id, txt_id = "catalogo_ico_" .. c.id, "catalogo_cat_" .. c.id
 			if c.id == selected then
 				add(("style[%s,%s;bgcolor=#4a9a5a;textcolor=#ffffff]"):format(ico_id, txt_id))
 			end
 			local icon = icon_of(c)
 			if icon then
-				add(("item_image_button[%f,%f;%f,%f;%s;%s;]"):format(x, cy, CAT_H, CAT_H, icon, ico_id))
+				add(("item_image_button[%f,%f;%f,%f;%s;%s;]"):format(x, cy, cat_h, cat_h, icon, ico_id))
 			else
-				add(("button[%f,%f;%f,%f;%s;]"):format(x, cy, CAT_H, CAT_H, ico_id))
+				add(("button[%f,%f;%f,%f;%s;]"):format(x, cy, cat_h, cat_h, ico_id))
 			end
 			add(("button[%f,%f;%f,%f;%s;%s]"):format(
-				x + CAT_H + 0.05, cy, text_w, CAT_H, txt_id, F(c.label)))
+				x + cat_h + 0.05, cy, text_w, cat_h, txt_id, F(c.label)))
 		end
-		y = y + math.ceil(#cats / ccols) * CAT_SPC + 0.1
 	end
 
-	if ui.trash_enabled or ui.is_creative(pname) or minetest.get_player_privs(pname).give then
-		add(ui.make_trash_slot(rx, y))
-		add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, y + 0.3, F("Lixeira: arraste aqui")))
-	end
-	if s.msg ~= "" then
-		add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, y + 0.85, F(s.msg)))
-	end
+	-- Lixeira sempre visivel, na mesma linha da barra rapida: arraste (ou no
+	-- celular toque no item e depois na lixeira) para apagar.
+	add(ui.make_trash_slot(rx, L.hotbar_y))
+	add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, L.hotbar_y + 0.35, F("Lixeira")))
+	add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, L.hotbar_y + 0.85,
+		F(s.msg ~= "" and cut(s.msg, 30) or "arraste o item aqui")))
 
 	return { formspec = table.concat(fs), draw_inventory = false, draw_item_list = false }
 end
@@ -912,3 +915,112 @@ minetest.register_on_mods_loaded(function()
 		minetest.log("action", ("[catalogo] %d itens; por categoria: %s"):format(total, detail))
 	end)
 end)
+
+---------------------------------------------------------------------------
+-- Itens so de admin (escrituras de casas e ovos de bichos): ficam fora do
+-- inventario e saem daqui. Abre pelo painel ou por /itens_admin.
+---------------------------------------------------------------------------
+
+local ADMIN_FORM = "catalogo:admin"
+local ADMIN_KINDS = { { "casas", "Casas (escrituras)" }, { "bichos", "Bichos (ovos)" } }
+local ADMIN_COLS, ADMIN_ROWS, ADMIN_SZ = 8, 4, 1.6
+local admin_state = {}
+
+local function can_admin(pname)
+	local p = minetest.get_player_privs(pname)
+	return p.give or p.server
+end
+
+function catalogo.show_admin(pname)
+	local st = admin_state[pname] or { kind = 1, page = 1, qtd = 1, busca = "" }
+	admin_state[pname] = st
+	local all = catalogo.admin_items(ADMIN_KINDS[st.kind][1])
+	local list = all
+	if st.busca ~= "" then
+		list = {}
+		local q = st.busca:lower()
+		for _, n in ipairs(all) do
+			local def = minetest.registered_items[n]
+			local d = (def and first_line(def.description) or ""):lower()
+			if n:lower():find(q, 1, true) or d:find(q, 1, true) then list[#list + 1] = n end
+		end
+	end
+	local per = ADMIN_COLS * ADMIN_ROWS
+	local pages = math.max(1, math.ceil(#list / per))
+	st.page = math.max(1, math.min(st.page, pages))
+	local W = ADMIN_COLS * (ADMIN_SZ + 0.1) + 0.6
+	local fs = {
+		"formspec_version[4]", ("size[%f,12.2]"):format(W),
+		"listcolors[#00000000;#00000000]",
+		("tabheader[0,0;adm_tab;%s,%s;%d;false;false]"):format(
+			F(ADMIN_KINDS[1][2]), F(ADMIN_KINDS[2][2]), st.kind),
+		("label[0.35,0.5;%s]"):format(F(("%d itens - página %d de %d"):format(#list, st.page, pages))),
+		("field[0.3,0.9;4.5,0.9;adm_busca;;%s]field_close_on_enter[adm_busca;false]"):format(F(st.busca)),
+		"button[4.9,0.9;1.6,0.9;adm_buscar;Buscar]",
+		("button[6.6,0.9;2.4,0.9;adm_qtd;%s]"):format(F("Pegar: " .. st.qtd)),
+		("image_button[%f,0.9;1.4,0.9;ui_left_icon.png;adm_prev;]"):format(W - 3.2),
+		("image_button[%f,0.9;1.4,0.9;ui_right_icon.png;adm_next;]"):format(W - 1.7),
+	}
+	local first = (st.page - 1) * per
+	for i = 1, per do
+		local n = list[first + i]
+		if not n then break end
+		local col, row = (i - 1) % ADMIN_COLS, math.floor((i - 1) / ADMIN_COLS)
+		fs[#fs + 1] = ("item_image_button[%f,%f;%f,%f;%s;adm_it_%d;]"):format(
+			0.3 + col * (ADMIN_SZ + 0.1), 2.0 + row * (ADMIN_SZ + 0.1), ADMIN_SZ, ADMIN_SZ, n, first + i)
+		local def = minetest.registered_items[n]
+		fs[#fs + 1] = ("tooltip[adm_it_%d;%s]"):format(first + i, F(first_line(def and def.description) or n))
+	end
+	local slot = ui.imgscale or 1.25
+	local hy = 12.2 - slot - 0.35
+	fs[#fs + 1] = ui.make_inv_img_grid(0.3, hy, 8, 1, true)
+	fs[#fs + 1] = ("list[current_player;main;%f,%f;8,1;]"):format(0.3 + ui.list_img_offset, hy + ui.list_img_offset)
+	fs[#fs + 1] = ui.make_trash_slot(0.3 + 8 * slot + 0.2, hy)
+	st.list = list
+	minetest.show_formspec(pname, ADMIN_FORM, table.concat(fs))
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if formname ~= ADMIN_FORM then return end
+	local pname = player:get_player_name()
+	local st = admin_state[pname]
+	if not st or fields.quit then return true end
+	if not can_admin(pname) then return true end
+	if fields.adm_busca then st.busca = fields.adm_busca end
+	if fields.adm_tab then
+		st.kind, st.page, st.busca = tonumber(fields.adm_tab) or 1, 1, ""
+	elseif fields.adm_prev then st.page = st.page - 1
+	elseif fields.adm_next then st.page = st.page + 1
+	elseif fields.adm_buscar or fields.key_enter_field == "adm_busca" then st.page = 1
+	elseif fields.adm_qtd then st.qtd = st.qtd == 1 and 10 or (st.qtd == 10 and 99 or 1)
+	else
+		for k in pairs(fields) do
+			local idx = tonumber(k:match("^adm_it_(%d+)$") or "")
+			local n = idx and st.list and st.list[idx]
+			if n then
+				local stack = ItemStack(n)
+				stack:set_count(math.min(st.qtd, stack:get_stack_max()))
+				local left = player:get_inventory():add_item("main", stack)
+				if not left:is_empty() then
+					minetest.chat_send_player(pname, "Inventário cheio: arraste algo para a lixeira.")
+				end
+				break
+			end
+		end
+	end
+	catalogo.show_admin(pname)
+	return true
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	admin_state[player:get_player_name()] = nil
+end)
+
+minetest.register_chatcommand("itens_admin", {
+	description = "Escrituras de casas e ovos de bichos (fora do inventário)",
+	privs = { give = true },
+	func = function(name)
+		catalogo.show_admin(name)
+		return true, ""
+	end,
+})
