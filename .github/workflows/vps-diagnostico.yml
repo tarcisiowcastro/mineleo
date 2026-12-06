@@ -1,22 +1,35 @@
 name: Diagnostico da VPS
 
-# Entra na VPS por SSH e coleta o estado do servidor Luanti (somente
-# leitura). Com restart=true tambem reinicia o container no final.
+# Entra na VPS por SSH e coleta o estado do servidor Luanti. Com
+# limpar=true (sempre, quando roda por push deste arquivo) apaga os backups
+# do mundo mantendo so os 2 mais novos e limpa imagens/cache do Docker.
+# Com restart=true tambem reinicia o container no final.
 # Requer os secrets VPS_HOST, VPS_USER e VPS_PASSWORD ou VPS_SSH_KEY
 # (a senha, se existir, e usada no lugar da chave, como no deploy).
+# O deploy ignora mudancas neste arquivo, entao o push nao dispara deploy.
 
 on:
   push:
     branches:
       - dev/wizardly-rubin-kyxlpd
+      - claude/mine-server-g8rzdh
     paths:
       - ".github/workflows/vps-diagnostico.yml"
   workflow_dispatch:
     inputs:
+      limpar:
+        description: "Apagar backups antigos (fica com os 2 mais novos) e limpar o Docker"
+        type: boolean
+        default: false
       restart:
         description: "Reiniciar o container depois do diagnostico"
         type: boolean
         default: false
+
+# Nunca junto com um deploy (o deploy pode estar criando um backup).
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
 
 jobs:
   diagnostico:
@@ -39,6 +52,35 @@ jobs:
             printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
             chmod 600 ~/.ssh/id_vps
           fi
+
+      - name: Limpar backups antigos e Docker
+        if: ${{ github.event_name == 'push' || inputs.limpar }}
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
+          set -u
+          echo "== Antes"
+          df -h /
+          du -sh /root/mineleo-backups 2>/dev/null
+          ls -lht /root/mineleo-backups 2>/dev/null
+          if [ -d /root/mineleo-backups ]; then
+            cd /root/mineleo-backups
+            echo "== Apagando backups (ficam os 2 mais novos)"
+            ls -1t mineleo-*.tar.gz 2>/dev/null | tail -n +3 | xargs -r rm -v --
+          fi
+          echo "== Limpando Docker (imagens sem uso e cache de build)"
+          docker image prune -f || true
+          docker builder prune -af || true
+          echo "== Depois"
+          df -h /
+          ls -lht /root/mineleo-backups 2>/dev/null
+          EOF
 
       - name: Coletar diagnostico
         env:
