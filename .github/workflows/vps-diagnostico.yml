@@ -95,8 +95,11 @@ jobs:
           $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
           cd /root/mineleo
           L2() { tr '\n' ' ' | tr -cd '[:alnum:] _.,:-' | cut -c1-4000; }
-          echo "::notice title=Imagens I3 e UI::$(ls mods/i3/textures mods/unified_inventory/textures 2>/dev/null | grep -v '^mods' | L2)"
-          echo "::notice title=Imagens icones de botao (outros mods)::$(find mods -path '*/textures/*' -iname '*.png' 2>/dev/null | grep -iE 'button|icon|_btn|trash|lixo|skin|saddle|cape|capa|dance|emote|wardrobe|backpack|bag|chest_front|book' | grep -vE '/(i3|unified_inventory)/' | sed 's#.*/##' | sort -u | head -150 | L2)"
+          L3() { tr '\n\t' '  ' | tr -cd '[:alnum:] _.,:=(){}/#-' | cut -c1-4000; }
+          echo "::notice title=Luvas init::$(cat mods/3d_armor_gloves_redo/init.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
+          echo "::notice title=3d_armor elements::$(grep -rnE 'elements|set_size' mods/3d_armor --include=*.lua 2>&1 | grep -iE 'elements|armor' | head -20 | L3)"
+          echo "::notice title=wieldview::$(grep -nE 'function|wielditem|show_wielded|get_wielded' mods/3d_armor/wieldview/init.lua 2>&1 | head -30 | L3)"
+          echo "::notice title=offhand visual::$(grep -nE 'set_attach|wielditem|textures|wieldview|armor|function' mods/offhand/init.lua 2>&1 | head -30 | L3)"
           echo "::notice title=Erros dos mods proprios (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -E 'ERROR|traceback|i3_mineleo|montaria\]|mods/(i3_mineleo|montaria|montar_padrao|painel_mineleo)' | grep -v mg_generated_map | tail -12 | cut -c1-260 | tr '\n' ';')"
           echo "::notice title=Container agora::$(docker inspect --format '{{.State.Status}} restarts={{.RestartCount}} desde={{.State.StartedAt}}' mineleo-luanti 2>&1)"
           echo "::notice title=Disco::$(df -Ph / | awk 'NR==2{print $5" usado, "$4" livres de "$2}')"
