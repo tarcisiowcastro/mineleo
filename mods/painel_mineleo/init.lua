@@ -573,10 +573,13 @@ tab({
 	custom_h = 0,
 	custom_w = 7.0, -- coluna da esquerda: icones; configuracoes a direita
 	custom = function()
-		local out = { section(0, 0.3, "Ícones da barra do inventário") }
+		local out = {
+			button(0, 0.1, 6.8, "b_inv_layout", "Editar layout do inventário (todos)"),
+			section(0, 1.3, "Ícones da aba Mais"),
+		}
 		local hidden = csv_set("mineleo.inv_ocultos")
 		local list = inv_buttons()
-		local y = 0.65
+		local y = 1.65
 		local step = math.min(0.66, (CONTENT_H - 0.9) / math.max(1, #list))
 		step = math.max(step, 0.52)
 		for i, b in ipairs(list) do
@@ -857,6 +860,7 @@ end
 local actions = {}
 
 actions.b_trilho = function(n, s) return run(n, "trilho", s.qtd) end
+actions.b_inv_layout = function(n) return run(n, "inventario_layout", "") end
 actions.b_cavar = function(n, s) return run(n, "cavar", s.qtd .. " " .. s.altura) end
 actions.b_ladeira = function(n, s) return run(n, "ladeira", s.qtd .. " " .. s.largura) end
 actions.b_replicar = function(n, s) return run(n, "replicar", s.qtd) end

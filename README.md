@@ -502,14 +502,22 @@ foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
       peça **veste de verdade** (com proteção). No criativo a peça vem de
       graça; sem criativo só as que estão na mochila (as outras ficam
       escuras). **Tirar** desveste; 18 cores por parte (só aparência);
-    - **Corpo**: pele, rosto, cabelo, olhos, roupa (Edit Skin);
+    - **Corpo**: abre no painel da direita (com Voltar): modelo, pele,
+      olhos, boca, cabelo, chapéu, blusa, calça, calçado, cada opção num
+      boneco já vestido, e cores (Edit Skin);
     - **Capa**: cor, emblema e borda dourada; a capa balança andando,
       correndo e caindo. Se ficar fora do lugar nas costas, admin ajusta com
-      `/capa_ajuste <altura> <distancia> [inverter]` (padrão `6.4 -1.3`);
+      `/capa_ajuste <altura> <distancia> [inverter]` (padrão `6.4 1.3`);
+    - **Escudo** vestido aparece grande no braço esquerdo; ajuste com
+      `/escudo_ajuste <x> <y> <z> [tamanho] [giro]` (padrão `-2.3 5 0 0.55 90`);
     - **Montarias** (como no WoW): escolha a terrestre e a voadora entre
-      todos os bichos do servidor. Todo jogador ganha os itens **Sela**
-      (chama/manda embora a terrestre) e **Pena** (a voadora) — deixe na
-      barra; também `/montaria terra|ar`. A chamada some quando você desce;
+      todos os bichos do servidor (aparece o bicho de verdade). **Voando**
+      (modo voo, parado ou andando no ar) a voadora vem sozinha; **correndo
+      rápido** (modo rápido ou `/turbo`) vem a terrestre
+      (`mineleo.montaria_auto`, padrão ligado). Também pelos itens **Sela** e
+      **Pena** e `/montaria terra|ar`. Some quando você desce; o jogador vai
+      sentado. Montado, a câmera começa em 3ª pessoa e a tecla C troca para
+      a 1ª;
     - **Animações**: sentar, deitar, acenar, danças (balanço, festa, robô,
       polichinelo) e **Michael Jackson** (moonwalk + giro). Andar, pular ou
       agachar sai.
@@ -517,6 +525,16 @@ foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
     item pega a pilha / 1 / mostra a receita. **Ajustes**: quantos itens por
     página (12 a 80; menos = quadros maiores). Sem rolagem: páginas.
   - A tela acompanha o tamanho da janela; no celular ocupa a tela toda.
+  - **Layout editável pelo admin** (`/inventario_layout` ou Painel >
+    Inventário > "Editar layout do inventário"): prévia do inventário de
+    verdade; toque num bloco (boneco, craft, lixeira, armadura, proteção,
+    segunda mão, botões, textos) e mude posição, tamanho, rótulo, ícone
+    (item ou .png), cor, dica, se aparece e o **gatilho** do botão (abrir
+    algo no painel, Corpo, chamar montaria, animação, comando de chat,
+    página antiga, ir para aba, fechar). Novo bloco, duplicar, apagar,
+    frente/trás. Aba Geral: nomes das abas, mostrar a aba Mais, onde o
+    painel abre, itens por página, cores e letra. Vale para todos na hora,
+    fica salvo no mundo (sem deploy). "Voltar tudo ao padrão" desfaz.
 
 `castle_tapestries` ficou de fora porque depende do
 `unifieddyes`, cuja versão mais nova exige 5.10+. Agora o `unifieddyes` está

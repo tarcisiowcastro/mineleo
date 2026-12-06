@@ -27,7 +27,7 @@ local EMBLEMAS = {
 
 local function conf()
 	return tonumber(storage:get_string("y")) or 6.4,
-		tonumber(storage:get_string("z")) or -1.3,
+		tonumber(storage:get_string("z")) or 1.3,
 		storage:get_string("inv") == "1"
 end
 

@@ -139,6 +139,7 @@ local function iniciar(player, tipo)
 	end
 	minetest.chat_send_player(name, "Ande, pule ou agache para sair.")
 end
+i3_mineleo.iniciar_animacao = iniciar
 
 local function mexeu(c)
 	return c.up or c.down or c.left or c.right or c.jump or c.sneak

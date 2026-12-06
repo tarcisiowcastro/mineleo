@@ -16,7 +16,7 @@ local F = minetest.formspec_escape
 local get_recipes = i3.get("get_recipes")
 
 local META_N = "i3_mineleo:por_pagina"
-local OPCOES_N = { 12, 20, 30, 42, 56, 80 }
+local LY = i3_mineleo.layout
 local PADRAO_N = 30
 local MODES = { "pilha", "um", "receita" }
 local MODE_LABEL = { pilha = "Pegar: pilha", um = "Pegar: 1", receita = "Ver receita" }
@@ -27,7 +27,7 @@ function i3_mineleo.state(player)
 	local name = player:get_player_name()
 	local s = st[name]
 	if not s then
-		s = { view = "itens", page = 1, mode = "pilha", busca = "", busca_txt = "", msg = "" }
+		s = { view = LY.g("painel_inicial") or "itens", page = 1, mode = "pilha", busca = "", busca_txt = "", msg = "" }
 		local rec = catalogo.get_recent and catalogo.get_recent(player) or {}
 		s.cat = #rec > 0 and "recentes" or "construcao"
 		if not catalogo.CAT_BY_ID[s.cat] then s.cat = "todos" end
@@ -43,7 +43,7 @@ end)
 
 local function per_page(player)
 	local n = player:get_meta():get_int(META_N)
-	return n > 0 and n or PADRAO_N
+	return n > 0 and n or tonumber(LY.g("por_pagina")) or PADRAO_N
 end
 
 -- Maior quadro (lado s, com 0,1 de folga) em que cabem n itens na area.
@@ -173,7 +173,7 @@ local function draw_ajustes(out, player, data, s, x, w, H)
 	out[#out + 1] = ("label[%.2f,0.6;%s]"):format(x, F("Quantos itens por página?"))
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	local atual = per_page(player)
-	for i, n in ipairs(OPCOES_N) do
+	for i, n in ipairs(LY.por_pagina_opcoes()) do
 		local cx = x + ((i - 1) % 3) * 2.5
 		local cy = 1.4 + math.floor((i - 1) / 3) * 1.3
 		local id = "cp_n_" .. n
@@ -192,8 +192,9 @@ function i3.items_panel(fs, player, data, H)
 	local x0 = data.inv_width + 0.1
 	local pw = (data.panel_w or 8) - 0.2
 	local out = {
-		("box[%.2f,0;%.2f,%.2f;#202227F2]"):format(x0, pw, H),
-		"style_type[button;font_size=15;border=false;bgcolor=#3a3d45]",
+		("box[%.2f,0;%.2f,%.2f;%s]"):format(x0, pw, H, LY.g("fundo_painel") or "#202227F2"),
+		("style_type[button;font_size=%d;border=false;bgcolor=%s]"):format(
+			tonumber(LY.g("fonte_botao")) or 15, LY.g("cor_botao") or "#3a3d45"),
 		"style_type[item_image_button;border=false;bgcolor=#2f3238]",
 	}
 	local ok, err = pcall(VIEWS[s.view] or draw_itens, out, player, data, s, x0 + 0.15, pw - 0.3, H)

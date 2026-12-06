@@ -103,6 +103,11 @@ local function ao_subir(player, s, parent)
 			s.camera = ok and type(cam) == "table" and cam or nil
 			pcall(player.set_camera, player, { mode = "third" })
 			s.mexeu_camera = true
+			-- Comeca em 3a pessoa e libera a troca (tecla C / botao do celular).
+			minetest.after(0.6, function()
+				local p = minetest.get_player_by_name(name)
+				if p and p:get_attach() then pcall(p.set_camera, p, { mode = "any" }) end
+			end)
 		end
 	end
 	if not s.aviso then

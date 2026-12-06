@@ -115,8 +115,45 @@ local function any_color(p)
 	return false
 end
 
+local function textura_colorida(player, p)
+	local out = "blank.png"
+	local worn = i3_mineleo.worn(player)
+	for _, part in ipairs(elements) do
+		local item = worn[part[1]]
+		local tx = item and item_texture(item)
+		if tx then
+			local cor = cor_de(p, part[1])
+			out = out .. "^" .. (cor and ("(" .. tx .. "^[colorize:" .. cor .. ":150)") or tx)
+		end
+	end
+	for el, item in pairs(worn) do
+		if not labels[el] then
+			local tx = item_texture(item)
+			if tx then out = out .. "^" .. tx end
+		end
+	end
+	return out
+end
+
 if has_armor then
 	local orig = armor.update_player_visuals
+	-- Reaplica a cor depois de qualquer atualizacao da armadura.
+	local function colorir(player)
+		if not (player and player.is_player and player:is_player()) then return end
+		local t = rawget(armor.textures, player:get_player_name())
+		local p = t and prefs(player)
+		if p and any_color(p) then
+			local ok, tex = pcall(textura_colorida, player, p)
+			if ok and t.armor ~= tex then
+				t.armor = tex
+				pcall(orig, armor, player)
+			end
+		end
+	end
+	i3_mineleo.colorir_armadura = colorir
+	if armor.register_on_update then
+		armor:register_on_update(colorir)
+	end
 	armor.update_player_visuals = function(self, player, ...)
 		if player and player.get_player_name then
 			local t = rawget(self.textures, player:get_player_name())
@@ -318,6 +355,7 @@ i3_mineleo.register_fields(function(player, s, f)
 			save(player)
 			-- refaz a textura do zero (tirar a cor tambem precisa)
 			armor:set_player_armor(player)
+			if i3_mineleo.colorir_armadura then i3_mineleo.colorir_armadura(player) end
 			return true
 		end
 	end

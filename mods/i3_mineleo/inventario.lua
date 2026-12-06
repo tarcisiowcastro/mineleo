@@ -1,8 +1,9 @@
--- Aba "Inventario": boneco ao vivo, craft, lixeira, espacos da armadura
--- (tocar abre a escolha no painel da direita), Corpo e roupa (Edit Skin),
--- Capa e Segunda mao. Embaixo o I3 desenha a mochila (slots = true).
+-- Aba "Inventario": a area da esquerda e desenhada a partir dos blocos do
+-- layout (layout.lua), que o admin monta pelo editor. Embaixo o I3 desenha
+-- a mochila (slots = true); a direita fica o painel (painel.lua).
 
 local F = minetest.formspec_escape
+local L = i3_mineleo.layout
 
 -- Lixeira: o que cair aqui some.
 local lixo = minetest.create_detached_inventory("i3_mineleo_lixo", {
@@ -25,79 +26,166 @@ local function has_list(player, list)
 	return inv and inv:get_size(list) > 0
 end
 
-local function inv_formspec(player, data, fs)
-	local name = player:get_player_name()
-	local out = {
-		i3_mineleo.model(player, 0.15, 0.2, 3.2, 5.6, "i3m_boneco"),
-		"style[cp_animacoes;bgcolor=#6A3FA0]",
-		("button[0.15,5.95;3.2,0.85;cp_animacoes;%s]"):format(F("Animações")),
-		("tooltip[cp_animacoes;%s]"):format(F("Sentar, deitar, acenar e dançar")),
-		"style_type[list;size=1;spacing=0.1]",
-		"list[current_player;craft;3.55,0.25;3,3;]",
-		"image[6.85,1.35;1,1;gui_furnace_arrow_bg.png^[transformR270]",
-		"list[current_player;craftpreview;7.95,1.35;1,1;]",
-		"list[detached:i3_mineleo_lixo;main;9.1,1.35;1,1;]",
-		("label[9.1,2.65;%s]"):format(F("Lixo")),
-		"listring[current_player;craftpreview]listring[current_player;main]",
-		"listring[current_player;craft]listring[current_player;main]",
-		"style_type[button;font_size=15;border=false;bgcolor=#3a3d45]",
-	}
+local function num(v, d) return tonumber(v) or d end
 
-	-- Armadura: um botao por parte, com a peca vestida.
+-- Tamanho ocupado por um bloco (para o editor desenhar a moldura).
+function i3_mineleo.bloco_area(b)
+	local t = num(b.tam, 1)
+	if b.tipo == "craft" then return 5.45 * t, 3.2 * t end
+	if b.tipo == "lixeira" or b.tipo == "mao2" then return 1 * t, 1.6 * t end
+	if b.tipo == "armadura" then
+		local n = #(i3_mineleo.armor_parts and i3_mineleo.armor_parts() or {})
+		n = math.max(1, n)
+		if b.param == "v" then return 1.1 * t, 1.1 * t * n end
+		return 1.1 * t * n, 1.1 * t
+	end
+	if b.tipo == "protecao" or b.tipo == "texto" then return num(b.w, 4.5), num(b.h, 0.5) end
+	return num(b.w, 2), num(b.h, 1)
+end
+
+local function icone(b, id, x, y, w, h, label)
+	local ic = b.icone or ""
+	if ic ~= "" and minetest.registered_items[ic] then
+		return ("item_image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;%s]"):format(x, y, w, h, F(ic), id, F(label))
+	elseif ic:find("%.png") then
+		return ("image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;%s]"):format(x, y, w, h, F(ic), id, F(label))
+	end
+	return ("button[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, w, h, id, F(label))
+end
+
+local DESENHO = {}
+
+DESENHO.boneco = function(out, player, b)
+	out[#out + 1] = i3_mineleo.model(player, b.x, b.y, num(b.w, 3.2), num(b.h, 5.6), "i3m_boneco")
+end
+
+DESENHO.craft = function(out, player, b)
+	local t = num(b.tam, 1)
+	out[#out + 1] = ("style_type[list;size=%.2f;spacing=%.2f]"):format(t, 0.1 * t)
+	out[#out + 1] = ("list[current_player;craft;%.2f,%.2f;3,3;]"):format(b.x, b.y)
+	out[#out + 1] = ("image[%.2f,%.2f;%.2f,%.2f;gui_furnace_arrow_bg.png^[transformR270]"):format(
+		b.x + 3.3 * t, b.y + 1.1 * t, t, t)
+	out[#out + 1] = ("list[current_player;craftpreview;%.2f,%.2f;1,1;]"):format(b.x + 4.4 * t, b.y + 1.1 * t)
+	out[#out + 1] = "listring[current_player;craftpreview]listring[current_player;main]"
+	out[#out + 1] = "listring[current_player;craft]listring[current_player;main]"
+	out[#out + 1] = "style_type[list;size=1;spacing=0.1]"
+end
+
+DESENHO.lixeira = function(out, player, b)
+	local t = num(b.tam, 1)
+	out[#out + 1] = ("style_type[list;size=%.2f]"):format(t)
+	out[#out + 1] = ("list[detached:i3_mineleo_lixo;main;%.2f,%.2f;1,1;]"):format(b.x, b.y)
+	out[#out + 1] = "style_type[list;size=1]"
+	if (b.rotulo or "") ~= "" then
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x, b.y + t + 0.3, F(b.rotulo))
+	end
+end
+
+DESENHO.mao2 = function(out, player, b)
+	if not has_list(player, "offhand") then return end
+	local t = num(b.tam, 1)
+	out[#out + 1] = ("style_type[list;size=%.2f]"):format(t)
+	out[#out + 1] = ("list[current_player;offhand;%.2f,%.2f;1,1;]"):format(b.x, b.y)
+	out[#out + 1] = "style_type[list;size=1]"
+	out[#out + 1] = "listring[current_player;offhand]listring[current_player;main]"
+	if (b.rotulo or "") ~= "" then
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x, b.y + t + 0.3, F(b.rotulo))
+	end
+	if (b.dica or "") ~= "" then
+		out[#out + 1] = ("tooltip[%.2f,%.2f;%.2f,%.2f;%s]"):format(b.x, b.y, t, t, F(b.dica))
+	end
+end
+
+DESENHO.armadura = function(out, player, b)
 	local parts = i3_mineleo.armor_parts and i3_mineleo.armor_parts() or {}
 	local worn = i3_mineleo.worn and i3_mineleo.worn(player) or {}
 	local s = i3_mineleo.state(player)
+	local t = num(b.tam, 1)
 	for i, p in ipairs(parts) do
 		local el, label = p[1], p[2]
-		local x = 3.55 + (i - 1) * 1.1
+		local x, y = b.x, b.y
+		if b.param == "v" then y = y + (i - 1) * 1.1 * t else x = x + (i - 1) * 1.1 * t end
 		local id = "cp_arm_" .. el
 		if s.view == "arm" and s.el == el then
-			out[#out + 1] = ("box[%.2f,3.65;1.1,1.2;#3B8526]"):format(x - 0.05)
+			out[#out + 1] = ("box[%.2f,%.2f;%.2f,%.2f;#3B8526]"):format(x - 0.05, y - 0.05, 1.1 * t, 1.1 * t)
 		end
 		if worn[el] then
-			out[#out + 1] = ("item_image_button[%.2f,3.7;1,1;%s;%s;]"):format(x, F(worn[el]), id)
+			out[#out + 1] = ("item_image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;]"):format(x, y, t, t, F(worn[el]), id)
 		else
-			out[#out + 1] = ("button[%.2f,3.7;1,1;%s;%s]"):format(x, id, F(p[3] or label:sub(1, 4)))
+			out[#out + 1] = ("button[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, t, t, id, F(p[3] or label:sub(1, 4)))
 		end
 		out[#out + 1] = ("tooltip[%s;%s]"):format(id, F(label .. ": tocar para escolher"))
 	end
-	if #parts > 0 then
-		local d = minetest.global_exists("armor") and armor.def and armor.def[name]
-		if d then
-			out[#out + 1] = ("label[3.55,6.4;%s]"):format(F(("Proteção: %d   ·   Cura: %d"):format(
-				math.floor(d.level or 0), math.floor(d.heal or 0))))
+end
+
+DESENHO.protecao = function(out, player, b)
+	local d = minetest.global_exists("armor") and armor.def and armor.def[player:get_player_name()]
+	if d then
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x, b.y, F(("Proteção: %d   ·   Cura: %d"):format(
+			math.floor(d.level or 0), math.floor(d.heal or 0))))
+	end
+end
+
+DESENHO.texto = function(out, player, b)
+	local cor = b.cor and b.cor ~= "" and b.cor
+	local txt = F(b.rotulo or "")
+	if cor then txt = minetest.colorize(cor, b.rotulo or ""):gsub("[%[%];,\\]", "\\%0") end
+	out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x, b.y, txt)
+end
+
+DESENHO.botao = function(out, player, b)
+	local id = "cp_bl_" .. b.id
+	local w, h = num(b.w, 2), num(b.h, 1)
+	if (b.cor or "") ~= "" then out[#out + 1] = ("style[%s;bgcolor=%s]"):format(id, b.cor) end
+	out[#out + 1] = icone(b, id, b.x, b.y, w, h, b.rotulo or "")
+	if (b.dica or "") ~= "" then out[#out + 1] = ("tooltip[%s;%s]"):format(id, F(b.dica)) end
+end
+
+-- Desenha os blocos. opts.editor: marca o bloco escolhido e poe botoes
+-- invisiveis por cima de cada um (para escolher no editor).
+function i3_mineleo.render_blocos(player, out, opts)
+	opts = opts or {}
+	out[#out + 1] = "style_type[list;size=1;spacing=0.1]"
+	out[#out + 1] = ("style_type[button,image_button,item_image_button;font_size=%d;border=false;bgcolor=%s]")
+		:format(num(L.g("fonte_botao"), 15), L.g("cor_botao") or "#3a3d45")
+	for _, b in ipairs(L.blocos()) do
+		if b.vis ~= false or opts.editor then
+			local fn = DESENHO[b.tipo]
+			if fn then
+				local ok, err = pcall(fn, out, player, b)
+				if not ok then minetest.log("error", "[i3_mineleo] bloco " .. tostring(b.id) .. ": " .. tostring(err)) end
+			end
 		end
 	end
-
-	out[#out + 1] = "style[cp_corpo;bgcolor=#3B8526]"
-	out[#out + 1] = ("button[3.55,5.0;1.9,1;cp_corpo;%s]"):format(F("Corpo"))
-	out[#out + 1] = ("tooltip[cp_corpo;%s]"):format(F("Pele, rosto, cabelo, olhos, boca, blusa, calça, calçado"))
-	out[#out + 1] = ("button[5.55,5.0;1.4,1;cp_capa;%s]"):format(F("Capa"))
-	out[#out + 1] = ("button[7.05,5.0;1.95,1;cp_montarias;%s]"):format(F("Montarias"))
-	out[#out + 1] = ("tooltip[cp_montarias;%s]"):format(F("Escolha sua montaria terrestre e a voadora"))
-	if has_list(player, "offhand") then
-		out[#out + 1] = "list[current_player;offhand;9.1,5.0;1,1;]"
-		out[#out + 1] = "listring[current_player;offhand]listring[current_player;main]"
-		out[#out + 1] = ("tooltip[9.1,5.0;1,1;%s]"):format(F("Segunda mão: arraste uma tocha, escudo..."))
+	if opts.editor then
+		for _, b in ipairs(L.blocos()) do
+			local w, h = i3_mineleo.bloco_area(b)
+			local cor = b.id == opts.sel and "#FFD54F60" or (b.vis == false and "#FF000040" or "#FFFFFF10")
+			out[#out + 1] = ("box[%.2f,%.2f;%.2f,%.2f;%s]"):format(b.x, b.y, w, h, cor)
+			out[#out + 1] = ("style[ed_sel_%s;border=false;bgcolor=#00000000;bgimg=blank.png]"):format(b.id)
+			out[#out + 1] = ("image_button[%.2f,%.2f;%.2f,%.2f;blank.png;ed_sel_%s;]"):format(b.x, b.y, w, h, b.id)
+			out[#out + 1] = ("tooltip[ed_sel_%s;%s]"):format(b.id, F(b.id .. " (" .. b.tipo .. ")"))
+		end
 	end
+end
+
+local function inv_formspec(player, data, fs)
+	local out = {}
+	i3_mineleo.render_blocos(player, out)
 	fs(table.concat(out))
 end
 
 i3_mineleo.register_fields(function(player, s, f)
-	if f.cp_corpo then
-		if minetest.global_exists("edit_skin") and edit_skin.show_formspec then
-			edit_skin.show_formspec(player)
-		end
-		return true
-	end
-	if f.cp_capa then
-		s.view = "capa"
-		return true
-	end
 	for k in pairs(f) do
 		local el = k:match("^cp_arm_(%a+)$")
 		if el then
 			s.view, s.el, s.apage = "arm", el, 1
+			return true
+		end
+		local bid = k:match("^cp_bl_([%w_]+)$")
+		if bid then
+			local b = L.find(bid)
+			if b then i3_mineleo.run_action(player, s, b.acao, b.param) end
 			return true
 		end
 	end
@@ -106,7 +194,7 @@ end)
 local inv = i3.tabs[1]
 if inv and inv.name == "inventory" then
 	i3.override_tab("inventory", {
-		description = "Inventário",
+		description = L.g("aba_inv") or "Inventário",
 		formspec = inv_formspec,
 		slots = true,
 	})

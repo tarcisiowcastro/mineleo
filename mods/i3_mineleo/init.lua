@@ -148,10 +148,14 @@ end)
 -- Abas
 ---------------------------------------------------------------------------
 
+dofile(MP .. "/layout.lua")
 dofile(MP .. "/painel.lua")
 dofile(MP .. "/inventario.lua")
 dofile(MP .. "/aparencia.lua")
 dofile(MP .. "/capa.lua")
+dofile(MP .. "/corpo.lua")
+dofile(MP .. "/escudo.lua")
 dofile(MP .. "/montarias.lua")
 dofile(MP .. "/animacoes.lua")
 dofile(MP .. "/mais.lua")
+dofile(MP .. "/editor.lua")
