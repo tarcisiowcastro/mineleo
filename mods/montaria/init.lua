@@ -5,8 +5,8 @@
 --     menu do bicho. Se ele nao tem dono, passa a ser seu (e ja comeca
 --     acompanhando). Bicho de outro
 --     jogador so o dono (ou admin) mexe.
---   * Menu: Montar, Dar nome, Ficar parado, Acompanhar (segue o dono e, se
---     ficar muito longe, aparece do lado dele), Passear (anda solto como
+--   * Menu: Montar, Dar nome, Ficar parado, Acompanhar (segue o dono; se ele
+--     voar, teleportar ou o bicho empacar, aparece do lado dele), Passear (anda solto como
 --     antes) e Liberar (deixa de ter dono).
 --   * Bicho com dono nao toma dano (de jogador, monstro, queda, lava...) e
 --     nao some sozinho.
@@ -341,6 +341,46 @@ local function dono_ou_admin(self, pname)
 	return self._mt_dono == pname or minetest.check_player_privs(pname, { server = true })
 end
 
+-- A partir desta distancia (ou empacado num obstaculo) o bicho que acompanha
+-- aparece do lado do dono em vez de andar ate ele.
+local TELEPORTE_DIST = 12
+
+local function solido(p)
+	local n = minetest.get_node_or_nil(p)
+	if not n then return true end
+	local d = minetest.registered_nodes[n.name]
+	return not d or d.walkable ~= false
+end
+
+-- Lugar atras do dono para o bicho aparecer. Bicho que voa aparece no ar;
+-- os outros no chao embaixo do dono (ate 25 blocos para baixo). Sem chao
+-- (dono voando alto), devolve a posicao no ar e no_ar = true.
+local function lugar_perto_do_dono(dono, alvo, voa)
+	local yaw = dono and dono:get_look_horizontal() or 0
+	local colunas = {
+		{ x = alvo.x + math.sin(yaw) * 2, z = alvo.z - math.cos(yaw) * 2 },
+		{ x = alvo.x, z = alvo.z },
+	}
+	if voa then
+		local c = colunas[1]
+		local p = { x = c.x, y = alvo.y + 1, z = c.z }
+		if solido(vector.round(p)) then p = { x = alvo.x, y = alvo.y + 1, z = alvo.z } end
+		return p, false
+	end
+	local y0 = math.floor(alvo.y + 0.5)
+	for _, c in ipairs(colunas) do
+		local cx, cz = math.floor(c.x + 0.5), math.floor(c.z + 0.5)
+		for y = y0, y0 - 25, -1 do
+			if solido({ x = cx, y = y, z = cz })
+					and not solido({ x = cx, y = y + 1, z = cz })
+					and not solido({ x = cx, y = y + 2, z = cz }) then
+				return { x = c.x, y = y + 1, z = c.z }, false
+			end
+		end
+	end
+	return { x = colunas[2].x, y = alvo.y, z = colunas[2].z }, true
+end
+
 -- Bicho com dono parado ou acompanhando: controlado aqui, no lugar da IA.
 local function cuidar(self, dtime, moveresult)
 	local obj = self.object
@@ -363,13 +403,37 @@ local function cuidar(self, dtime, moveresult)
 		local dx, dy, dz = alvo.x - pos.x, alvo.y - pos.y, alvo.z - pos.z
 		local h = math.sqrt(dx * dx + dz * dz)
 		local dist = math.sqrt(h * h + dy * dy)
-		if dist > 40 then
-			-- Ficou para tras (teleporte, outro planeta, montaria rapida):
-			-- aparece atras do dono.
-			local yaw = minetest.get_player_by_name(self._mt_dono):get_look_horizontal()
-			obj:set_pos({ x = alvo.x + math.sin(yaw) * 2, y = alvo.y + 0.5, z = alvo.z - math.cos(yaw) * 2 })
+		-- Longe (dono voou, teleportou, correu, ou o bicho empacou num
+		-- obstaculo): aparece do lado do dono em vez de procurar caminho.
+		self._mt_preso = (dist > 3 and h > 0.5 and vel.x * vel.x + vel.z * vel.z < 0.3)
+			and (self._mt_preso or 0) + dtime or 0
+		if dist > TELEPORTE_DIST or self._mt_preso > 1.5 then
+			self._mt_preso = 0
+			local dono = minetest.get_player_by_name(self._mt_dono)
+			local alvo_tp, no_ar = lugar_perto_do_dono(dono, alvo, flying)
+			obj:set_pos(alvo_tp)
 			obj:set_velocity({ x = 0, y = 0, z = 0 })
+			self._mt_no_ar = no_ar
+			if no_ar then obj:set_acceleration({ x = 0, y = 0, z = 0 }) end
 			return
+		end
+		-- Dono la no alto sem chao embaixo: o bicho flutua junto dele e desce
+		-- para o chao assim que houver chao perto do dono.
+		if self._mt_no_ar and not free3d then
+			self._mt_ar_timer = (self._mt_ar_timer or 0) + dtime
+			if self._mt_ar_timer > 0.3 then
+				self._mt_ar_timer = 0
+				local dono = minetest.get_player_by_name(self._mt_dono)
+				local alvo_tp, no_ar = lugar_perto_do_dono(dono, alvo, flying)
+				obj:set_pos(alvo_tp)
+				self._mt_no_ar = no_ar
+			end
+			if self._mt_no_ar then
+				obj:set_velocity({ x = 0, y = 0, z = 0 })
+				obj:set_acceleration({ x = 0, y = 0, z = 0 })
+				animate(self, "parado")
+				return
+			end
 		end
 		if h > 0.1 then
 			obj:set_yaw(minetest.dir_to_yaw({ x = dx, y = 0, z = dz }) - (self.rotate or 0))

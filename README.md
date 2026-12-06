@@ -447,8 +447,9 @@ ainda aceita o Luanti 5.6.1):
   - mão vazia + botão direito no bicho (no celular: **segurar o dedo** nele)
     abre o **menu do bicho**. Se ele não tem dono, passa a ser seu e já
     começa te acompanhando. Menu: **Montar**, **Dar nome** (aparece em
-    branco com fundo escuro em cima dele), **Ficar parado**, **Acompanhar** (segue você
-    e, se ficar a mais de 40 blocos, aparece do seu lado), **Passear** (anda
+    branco com fundo escuro em cima dele), **Ficar parado**, **Acompanhar** (segue você;
+    se você voar, teleportar ou ele empacar num obstáculo, aparece do seu
+    lado; com você voando alto sem chão embaixo, flutua junto), **Passear** (anda
     solto) e **Liberar** (deixa de ter dono). Bicho de outro jogador só o
     dono (ou admin) mexe;
   - bicho com dono **não toma dano** (de jogador, monstro, queda, lava,
