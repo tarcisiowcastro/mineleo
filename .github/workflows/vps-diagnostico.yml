@@ -102,7 +102,7 @@ jobs:
           echo "::notice title=Processos que mais usam CPU::$(ps -eo pcpu,pmem,comm --sort=-pcpu | head -6 | tr -s ' ' | tr '\n' ';')"
           echo "::notice title=Avisos de lag (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'lag|took|overload|too long|timed out|stuck|queue' | tail -10 | cut -c1-200 | tr '\n' ';')"
           echo "::notice title=Erros (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'error|stack traceback|in function|warning' | grep -v mg_generated_map | tail -10 | cut -c1-220 | tr '\n' ';')"
-          echo "::notice title=Montaria (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -i 'montaria' | tail -5 | cut -c1-220 | tr '\n' ';')"
+          echo "::notice title=Montaria (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'montaria|i3_mineleo|montar_padrao' | tail -5 | cut -c1-220 | tr '\n' ';')"
           # Quedas: o que veio logo antes de cada reinicio (ERROR, traceback).
           echo "::notice title=Erros fatais (3h)::$(docker compose logs --since=3h luanti 2>&1 | grep -E 'ERROR|traceback|in function|Runtime error|Segmentation|Aborted|terminate|core dumped|Killed|out of memory' | grep -v mg_generated_map | tail -25 | cut -c1-260 | tr '\n' ';')"
           echo "::notice title=Memoria (kernel)::$(dmesg 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';') $(journalctl -k --since '3 hours ago' 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';')"
