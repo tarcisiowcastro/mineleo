@@ -73,7 +73,7 @@ L.DEFAULT_G = {
 	por_pagina = 30,
 	opcoes_pagina = "12,20,30,42,56,80",
 	fundo_painel = "#202227F2",
-	cor_botao = "#3a3d45",
+	cor_botao = "#C9CDD3",
 	fonte_botao = 15,
 }
 

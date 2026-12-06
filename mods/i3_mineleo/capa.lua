@@ -192,7 +192,7 @@ i3_mineleo.register_view("capa", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("label[%.2f,0.6;%s]"):format(x, F("Capa"))
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	out[#out + 1] = ("button[%.2f,1.15;2.6,0.9;cp_capa_sem;%s]"):format(x, F("Sem capa"))
-	out[#out + 1] = ("style[cp_capa_borda;bgcolor=%s]"):format(p.borda and "#3B8526" or "#3a3d45")
+	out[#out + 1] = ("style[cp_capa_borda;bgcolor=%s]"):format(p.borda and "#8D939B" or "#C9CDD3")
 	out[#out + 1] = ("button[%.2f,1.15;3.0,0.9;cp_capa_borda;%s]"):format(x + 2.75, F("Borda dourada"))
 
 	-- Cores

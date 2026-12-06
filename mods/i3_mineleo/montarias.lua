@@ -49,12 +49,12 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	for i, t in ipairs({ { "terra", "Terrestre" }, { "ar", "Voadora" } }) do
 		local id = "cp_mt_tipo_" .. t[1]
-		if tipo == t[1] then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+		if tipo == t[1] then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 		out[#out + 1] = ("button[%.2f,0.2;2.6,0.85;%s;%s]"):format(x + (i - 1) * 2.75, id, F(t[2]))
 	end
 	out[#out + 1] = ("label[%.2f,1.45;%s]"):format(x, F(("Sua montaria %s: %s"):format(
 		tipo == "ar" and "voadora" or "terrestre", esc and montaria.nome_bicho(esc) or "nenhuma")))
-	out[#out + 1] = ("style[cp_mt_chamar;bgcolor=#3B8526]button[%.2f,1.05;2.8,0.85;cp_mt_chamar;%s]")
+	out[#out + 1] = ("style[cp_mt_chamar;bgcolor=#8D939B]button[%.2f,1.05;2.8,0.85;cp_mt_chamar;%s]")
 		:format(x + w - 2.8, F("Chamar agora"))
 
 	-- Cor da montaria
@@ -121,7 +121,7 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 		local fim = math.min(pages, ini + cabe - 1)
 		for p = ini, fim do
 			local id = "cp_mt_pg_" .. p
-			if p == s.mpage then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+			if p == s.mpage then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 			out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.85;%s;%d]"):format(
 				x + 1.0 + (p - ini) * (bw + 0.05), fy, bw, id, p)
 		end

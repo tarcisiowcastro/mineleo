@@ -79,8 +79,8 @@ local function detalhe(out, player, s, p, x, w)
 		{ "cp_pt_remover", s.pet_rm == p.id and "Confirmar?" or "Remover", "#a83232" },
 	}
 	for i, a in ipairs(acoes) do
-		out[#out + 1] = ("style[%s;bgcolor=%s]button[%.2f,%.2f;%.2f,0.8;%s;%s]"):format(
-			a[1], a[3], bx + (i - 1) * (bw + 0.15), by, bw, a[1], F(a[2]))
+		out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.8;%s;%s]"):format(
+			bx + (i - 1) * (bw + 0.15), by, bw, a[1], F(a[2]))
 	end
 	out[#out + 1] = ("tooltip[cp_pt_liberar;%s]tooltip[cp_pt_remover;%s]"):format(
 		F("Deixa de ser seu e volta a ser bicho solto"), F("Some do mundo de vez"))
@@ -90,14 +90,14 @@ local function detalhe(out, player, s, p, x, w)
 	out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(bx, by + 0.38, F("Ordem:"))
 	for i, o in ipairs(ORDENS) do
 		local id = "cp_pt_o_" .. o[1]
-		if r.ordem == o[1] then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+		if r.ordem == o[1] then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;1.9,0.75;%s;%s]"):format(bx + 1.2 + (i - 1) * 2.0, by, id, F(o[2]))
 	end
 	-- brilho
 	local bxb = bx + 1.2 + 3 * 2.0 + 0.2
 	if bxb + 1.9 <= x + w then
 		local id = "cp_pt_brilho"
-		if r.brilho then out[#out + 1] = ("style[%s;bgcolor=#C9A227]"):format(id) end
+		if r.brilho then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;1.9,0.75;%s;%s]"):format(bxb, by, id, F(r.brilho and "Brilho: sim" or "Brilho: não"))
 	end
 
@@ -124,7 +124,7 @@ local function detalhe(out, player, s, p, x, w)
 	local esc = r.escala or 1
 	for i, e in ipairs(montaria.ESCALAS or {}) do
 		local id = "cp_pt_esc_" .. i
-		if math.abs(esc - e[2]) < 0.01 then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+		if math.abs(esc - e[2]) < 0.01 then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;1.45,0.75;%s;%s]"):format(bx + 1.2 + (i - 1) * 1.5, by, id, F(e[1]))
 	end
 	local nx = bx + 1.2 + 4 * 1.5 + 0.2
@@ -196,7 +196,7 @@ i3_mineleo.register_view("pets", function(out, player, data, s, x, w, H)
 		local ini = math.max(1, math.min(s.pet_page - math.floor(cabe / 2), pages - cabe + 1))
 		for pg = ini, math.min(pages, ini + cabe - 1) do
 			local id = "cp_pt_pg_" .. pg
-			if pg == s.pet_page then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+			if pg == s.pet_page then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 			out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.85;%s;%d]"):format(x + 1.0 + (pg - ini) * (bw + 0.05), fy, bw, id, pg)
 		end
 	else

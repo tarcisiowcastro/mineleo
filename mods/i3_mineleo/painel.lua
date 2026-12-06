@@ -184,14 +184,14 @@ local function draw_ajustes(out, player, data, s, x, w, H)
 		local cx = x + ((i - 1) % 3) * 2.5
 		local cy = 1.4 + math.floor((i - 1) / 3) * 1.3
 		local id = "cp_n_" .. n
-		if n == atual then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+		if n == atual then out[#out + 1] = ("style[%s;bgcolor=#8D939B]"):format(id) end
 		out[#out + 1] = ("button[%.2f,%.2f;2.3,1.1;%s;%d]"):format(cx, cy, id, n)
 	end
 	out[#out + 1] = ("label[%.2f,4.4;%s]"):format(x,
 		F("Menos itens = quadros maiores (melhor para tocar no celular)."))
 	if i3_mineleo.abrir_editor and minetest.check_player_privs(player, { server = true }) then
 		out[#out + 1] = ("label[%.2f,5.4;%s]"):format(x, F("Administração"))
-		out[#out + 1] = ("style[cp_editar_inv;bgcolor=#1E6FB8]button[%.2f,5.8;4.6,1.1;cp_editar_inv;%s]")
+		out[#out + 1] = ("style[cp_editar_inv;bgcolor=#8D939B]button[%.2f,5.8;4.6,1.1;cp_editar_inv;%s]")
 			:format(x, F("Editar inventário"))
 		out[#out + 1] = ("tooltip[cp_editar_inv;%s]"):format(
 			F("Muda os botões, posições, ícones e abas do inventário de todo mundo"))
@@ -209,9 +209,6 @@ function i3.items_panel(fs, player, data, H)
 		("box[%.2f,0;%.2f,%.2f;%s]"):format(x0, pw, H, LY.g("fundo_painel") or "#202227F2"),
 		i3_mineleo.estilo_botoes("button,image_button", LY.g("fonte_botao"), LY.g("cor_botao") or "#3a3d45"),
 		i3_mineleo.estilo_botoes("item_image_button", 15, "#2f3238"),
-		-- cores dos botoes de navegacao (busca, paginas, voltar)
-		"style[cp_buscar;bgcolor=#3B8526]style[cp_limpar;bgcolor=#8B2A2A]style[cp_voltar;bgcolor=#55606E]",
-		"style[cp_prev,cp_next,cp_aprev,cp_anext,cp_mo_prev,cp_mo_next;bgcolor=#2D5F8A]",
 	}
 	local ok, err = pcall(VIEWS[s.view] or draw_itens, out, player, data, s, x0 + 0.15, pw - 0.3, H)
 	if not ok then
