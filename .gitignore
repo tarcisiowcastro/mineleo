@@ -53,6 +53,8 @@ mods/*
 !mods/montaria/**
 !mods/roupas_mineleo
 !mods/roupas_mineleo/**
+!mods/i3_mineleo
+!mods/i3_mineleo/**
 textures/
 *.log
 .idea/

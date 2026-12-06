@@ -59,6 +59,7 @@ crafting_bench https://github.com/minetest-mods/crafting_bench
 orbs_of_time https://github.com/minetest-mods/orbs_of_time
 ropes https://github.com/minetest-mods/ropes
 mypaths https://github.com/minetest-mods/mypaths
+i3 https://github.com/minetest-mods/i3
 "
 
 echo "$mods" | while read -r name url; do

@@ -481,9 +481,21 @@ ainda aceita o Luanti 5.6.1):
 [Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)
 foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
 
-⚠️ **Não instalado**: o [I3](https://content.luanti.org/packages/mt-mods/i3/)
-desativa o `unified_inventory`, do qual `ajustes_inventario` depende, e exige
-Luanti 5.10+. `castle_tapestries` ficou de fora porque depende do
+- **[I3](https://github.com/minetest-mods/i3)** + **`i3_mineleo`** (mod
+  próprio) — o I3 é a tela do inventário (feita para celular: receitas,
+  ordenar, mochila, armadura). O Unified Inventory continua instalado só por
+  baixo: catálogo, painel, teleportes, `ajustes_inventario`, WorldEdit,
+  privilégios e roupas seguem iguais e aparecem na aba **Mais** (abrem numa
+  janela, com "Voltar ao jogo" embaixo). A ordem e os ícones escondidos do
+  painel (`mineleo.inv_ordem`, `mineleo.inv_ocultos`) valem para essa aba.
+  Itens escondidos pelo catálogo também ficam fora da lista do I3.
+  - Aba **Visual**: boneco, segunda mão (tocha, escudo...), pele (Edit
+    Skin), roupas e o **editor de aparência**: capacete, peitoral, calças,
+    botas, luvas e escudo com o desenho de qualquer peça do jogo (ou
+    "Equipado"/"Nenhum") e 18 cores; cor do item na mão; brilho no escuro.
+    É só visual: a proteção vem do que está vestido. Fica salvo no jogador.
+
+`castle_tapestries` ficou de fora porque depende do
 `unifieddyes`, cuja versão mais nova exige 5.10+. Agora o `unifieddyes` está
 fixado numa versão que aceita 5.5+, então dá para tentar instalar o
 `castle_tapestries` (não testado).

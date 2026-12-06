@@ -40,6 +40,22 @@ jobs:
       BRANCH: ${{ github.ref_name }}
       DO_BACKUP: ${{ github.event_name == 'push' && 'true' || (inputs.backup && 'force' || 'false') }}
     steps:
+      # Erro de sintaxe num mod nosso derruba o servidor no reinicio: confere
+      # antes de encostar na VPS (falhou aqui = servidor continua como esta).
+      - uses: actions/checkout@v4
+      - name: Conferir sintaxe dos mods proprios (Lua)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 >/dev/null
+          FAIL=0
+          for f in $(git ls-files 'mods/*.lua'); do
+            if ! out=$(luac5.1 -p "$f" 2>&1); then
+              echo "::error file=$f::$out"
+              FAIL=1
+            fi
+          done
+          [ "$FAIL" = 0 ] && echo "Sintaxe ok: $(git ls-files 'mods/*.lua' | wc -l) arquivos"
+          exit $FAIL
+
       - name: Configurar SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
