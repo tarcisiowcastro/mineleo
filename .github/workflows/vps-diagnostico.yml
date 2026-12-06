@@ -2,7 +2,8 @@ name: Diagnostico da VPS
 
 # Entra na VPS por SSH e coleta o estado do servidor Luanti (somente
 # leitura). Com restart=true tambem reinicia o container no final.
-# Requer os secrets VPS_HOST, VPS_USER e VPS_SSH_KEY.
+# Requer os secrets VPS_HOST, VPS_USER e VPS_PASSWORD ou VPS_SSH_KEY
+# (a senha, se existir, e usada no lugar da chave, como no deploy).
 
 on:
   push:
@@ -20,23 +21,35 @@ on:
 jobs:
   diagnostico:
     runs-on: ubuntu-latest
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: "22022"
     steps:
       - name: Configurar SSH
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
-          chmod 600 ~/.ssh/id_vps
-          ssh-keyscan -p 22022 "$VPS_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts
+          if [ -n "$VPS_PASSWORD" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
+          else
+            printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
+            chmod 600 ~/.ssh/id_vps
+          fi
 
       - name: Coletar diagnostico
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
-          ssh -i ~/.ssh/id_vps -p 22022 "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
           set -x
           uptime
           df -h
@@ -46,17 +59,21 @@ jobs:
           git log --oneline -3
           docker compose ps -a
           docker inspect --format '{{.State.Status}} restarts={{.RestartCount}} started={{.State.StartedAt}}' mineleo-luanti
-          du -sh world world/* 2>/dev/null
-          ls -la "$(docker inspect --format '{{.LogPath}}' mineleo-luanti)"
-          docker compose logs --tail=400 luanti 2>&1 | grep -iE "error|fail|emerge|warning|crash|denied" | tail -80
-          docker compose logs --tail=80 luanti 2>&1
+          du -sh world textures/* 2>/dev/null
+          ls -la world/painel.conf 2>/dev/null && cat world/painel.conf
+          docker compose logs --since=2h luanti 2>&1 | grep -iE "error|fail|crash|denied|joins game|leaves game|timed out|kick|shutting down|Server for gameid|ModError|stack traceback|in function" | tail -150
+          docker compose logs --tail=120 luanti 2>&1
           EOF
 
       - name: Reiniciar container
         if: ${{ inputs.restart }}
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
-          ssh -i ~/.ssh/id_vps -p 22022 "$VPS_USER@$VPS_HOST" \
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             'cd ~/mineleo && docker compose restart && sleep 15 && docker compose logs --tail=40 luanti'
