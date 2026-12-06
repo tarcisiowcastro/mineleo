@@ -110,6 +110,25 @@ jobs:
           echo "::notice title=Ultimas linhas do log::$(docker compose logs --tail=20 luanti 2>&1 | cut -c1-200 | tr '\n' ';')"
           EOF
 
+      - name: Versao e jogo base (anotacao)
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
+          cd /root/mineleo
+          X="docker compose exec -T luanti"
+          echo "::notice title=Pacotes no container::$($X sh -c "dpkg-query -W -f '\${Package} \${Version};' | tr ';' '\n' | grep -iE 'minetest|luanti|game'" 2>&1 | tr '\n' ';')"
+          echo "::notice title=Jogos instalados::$($X sh -c 'for d in /usr/share/games/minetest/games /usr/share/minetest/games /usr/share/luanti/games /root/.minetest/games /luanti/world/game; do [ -d \$d ] && echo \"\$d: \$(ls \$d | tr \"\n\" \" \")\"; done' 2>&1 | tr '\n' ';')"
+          echo "::notice title=world.mt (sem load_mod)::$(grep -v '^load_mod_' world/world.mt | tr '\n' ';')"
+          echo "::notice title=Versao do jogo base::$($X sh -c 'for f in /usr/share/games/minetest/games/*/game.conf /usr/share/luanti/games/*/game.conf; do [ -f \$f ] && echo \"\$f: \$(grep -E \"^(title|name|min_minetest_version)\" \$f | tr \"\n\" \" \")\"; done' 2>&1 | tr '\n' ';')"
+          echo "::notice title=Clientes (versoes, 24h)::$(docker compose logs --since=24h luanti 2>&1 | grep -oE 'joins game.*|protocol version [0-9]+|version [0-9]+\.[0-9]+\.[0-9]+' | sort | uniq -c | sort -rn | head -8 | tr '\n' ';')"
+          EOF
+
       - name: Coletar diagnostico
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
