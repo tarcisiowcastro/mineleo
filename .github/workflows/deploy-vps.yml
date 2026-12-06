@@ -38,7 +38,7 @@ jobs:
       VPS_USER: ${{ secrets.VPS_USER }}
       VPS_PORT: "22022"
       BRANCH: ${{ github.ref_name }}
-      DO_BACKUP: ${{ github.event_name == 'push' || inputs.backup }}
+      DO_BACKUP: ${{ github.event_name == 'push' && 'true' || (inputs.backup && 'force' || 'false') }}
     steps:
       - name: Configurar SSH
         env:
@@ -75,9 +75,15 @@ jobs:
 
           echo "== Commit atual: $(git log --oneline -1)"
 
-          if [ "$DO_BACKUP" = "true" ]; then
+          # Backup no maximo a cada 6 horas no deploy automatico (cada um tem
+          # ~1 GB e o disco enchia com varios deploys no mesmo dia). Rodando
+          # o workflow na mao com backup marcado, faz sempre.
+          RECENTE=$(find /root/mineleo-backups -name 'mineleo-*.tar.gz' -mmin -360 2>/dev/null | head -1)
+          if [ "$DO_BACKUP" = "force" ] || { [ "$DO_BACKUP" = "true" ] && [ -z "$RECENTE" ]; }; then
             echo "== Backup do mundo"
             ./scripts/backup-world.sh
+          elif [ "$DO_BACKUP" = "true" ]; then
+            echo "== Backup pulado: ja existe um de menos de 6 horas ($RECENTE)"
           fi
 
           echo "== Atualizando codigo ($BRANCH)"
@@ -98,6 +104,13 @@ jobs:
           # --force-recreate: os mods sao volume, entao sem isso uma mudanca
           # so de mod nao reiniciaria o servidor.
           docker compose up -d --build --force-recreate
+
+          # Imagens antigas de builds anteriores e cache de build ocupavam
+          # mais de 14 GB. So apaga o que nao esta em uso.
+          echo "== Limpando imagens antigas do Docker"
+          docker image prune -f >/dev/null || true
+          docker builder prune -f --filter until=48h >/dev/null || true
+          df -h / | tail -1
 
           echo "== Aguardando o servidor"
           sleep 20
