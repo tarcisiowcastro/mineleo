@@ -20,6 +20,125 @@ local META_RECENT = "catalogo:recentes"
 
 catalogo = {}
 
+local settings = minetest.settings
+
+---------------------------------------------------------------------------
+-- Itens so de admin: escrituras de casas (deeds), ovos e itens que invocam
+-- bichos. Saem do inventario (catalogo e lista do Unified Inventory) e ficam
+-- so no painel do servidor (aba Casas e bichos).
+-- mineleo.esconder_admin = false traz de volta (reinicie o servidor).
+---------------------------------------------------------------------------
+
+local admin_items = { casas = {}, bichos = {} }
+
+local function admin_kind(name, def)
+	if name:find("^garrafa_tesouro:deed_") then return "casas" end
+	local g = def.groups or {}
+	if (g.spawn_egg or 0) ~= 0 then return "bichos" end
+	-- ovo do mobs_redo / creatura tem o mesmo nome da entidade. Carro, barco,
+	-- aviao e porta tambem tem, mas nao sao bicho: ficam no inventario.
+	local ent = minetest.registered_entities[name]
+	if ent and (ent._cmi_is_mob or ent._creatura_mob) then return "bichos" end
+	local item = name:match(":(.+)$") or name
+	if item:find("^spawn_") or item:find("_spawn_egg$") or item:find("^spawnegg") then
+		return "bichos"
+	end
+	if name:find("^working_villages:villager") then return "bichos" end
+	return nil
+end
+catalogo.admin_kind = admin_kind
+
+---------------------------------------------------------------------------
+-- Itens que so servem de ingrediente de receita (lingote, pau, papel,
+-- corante, pecas...). No modo criativo tudo ja vem pronto, entao saem do
+-- inventario. mineleo.esconder_ingredientes = false traz de volta e
+-- mineleo.ingredientes_manter = a,b,c mantem itens especificos (reinicie).
+-- Ficam sempre: comida, combustivel (carvao, biocombustivel), municao e
+-- qualquer item que faca algo sozinho (usar, colocar, soltar).
+---------------------------------------------------------------------------
+
+local function is_builtin(fn)
+	if not fn then return true end
+	local info = debug and debug.getinfo and debug.getinfo(fn, "S")
+	return info ~= nil and info.source ~= nil and info.source:find("builtin", 1, true) ~= nil
+end
+
+local KEEP_WORDS = { "fuel", "coal", "arrow", "bolt", "bullet", "ammo", "bait", "isca",
+	"seed", "semente" }
+
+local function is_ingredient(name, def)
+	if def.type ~= "craft" then return false end
+	-- roupa, armadura e escudo se vestem pela tela do boneco
+	for g in pairs(def.groups or {}) do
+		if g:find("^armor") or g == "clothing" or g == "cape" or g == "shield" then return false end
+	end
+	if def.on_use or not is_builtin(def.on_place) or not is_builtin(def.on_secondary_use)
+			or not is_builtin(def.on_drop) then
+		return false
+	end
+	local g = def.groups or {}
+	if g.food or g.eatable or g.coal or g.flammable and g.fuel then return false end
+	for k in pairs(g) do
+		if k:sub(1, 5) == "food_" then return false end
+	end
+	if minetest.get_craft_result({ method = "fuel", width = 1, items = { name } }).time > 0
+			and (name:find("coal") or name:find("fuel")) then
+		return false
+	end
+	local lname = name:lower()
+	for _, w in ipairs(KEEP_WORDS) do
+		if lname:find(w, 1, true) then return false end
+	end
+	return true
+end
+catalogo.is_ingredient = is_ingredient
+
+local hidden_ingredients = {}
+function catalogo.hidden_ingredients() return hidden_ingredients end
+
+-- Roda antes do Unified Inventory montar a lista dele (core.after(0.01)).
+minetest.register_on_mods_loaded(function()
+	local hide = settings:get_bool("mineleo.esconder_admin", true)
+	local hide_ing = settings:get_bool("mineleo.esconder_ingredientes", true)
+	-- Itens sem "usar" proprio mas com uso de verdade (montar, nomear e
+	-- proteger bichos, consertar aviao, isca, domar dragao...).
+	local keep = {
+		["mobs:saddle"] = true, ["animalia:saddle"] = true, ["mobs:nametag"] = true,
+		["mobs:protector"] = true, ["mobs:protector2"] = true, ["animalia:cat_toy"] = true,
+		["airutils:repair_tool"] = true, ["ethereal:worm"] = true,
+		["dmobs:dragon_gem"] = true, ["dmobs:dragon_gem_fire"] = true, ["dmobs:dragon_gem_ice"] = true,
+		["dmobs:dragon_gem_lightning"] = true, ["dmobs:dragon_gem_poison"] = true,
+	}
+	for v in (settings:get("mineleo.ingredientes_manter") or ""):gmatch("[^,%s]+") do keep[v] = true end
+	local function hide_item(name, def)
+		local groups = table.copy(def.groups or {})
+		groups.not_in_creative_inventory = 1
+		minetest.override_item(name, { groups = groups })
+	end
+	for name, def in pairs(minetest.registered_items) do
+		local listed = name ~= "" and def.description and def.description ~= ""
+			and (def.groups or {}).not_in_creative_inventory ~= 1
+		local kind = listed and admin_kind(name, def)
+		if kind then
+			local list = admin_items[kind]
+			list[#list + 1] = name
+			if hide then hide_item(name, def) end
+		elseif listed and hide_ing and not keep[name] and is_ingredient(name, def) then
+			hidden_ingredients[#hidden_ingredients + 1] = name
+			hide_item(name, def)
+		end
+	end
+	table.sort(admin_items.casas)
+	table.sort(admin_items.bichos)
+	table.sort(hidden_ingredients)
+	minetest.log("action", ("[catalogo] so no painel: %d casas, %d bichos; ingredientes escondidos: %d"):format(
+		#admin_items.casas, #admin_items.bichos, #hidden_ingredients))
+end)
+
+function catalogo.admin_items(kind)
+	return admin_items[kind] or {}
+end
+
 local CATEGORIES = {
 	{ id = "recentes",    label = "Recentes",       icon = { "default:mese_crystal" } },
 	{ id = "todos",       label = "Todos",          icon = { "default:chest" } },
@@ -36,6 +155,7 @@ local CATEGORIES = {
 	{ id = "jogos",       label = "Jogos",          icon = { "mychess:board", "default:diamond" } },
 	{ id = "veiculos",    label = "Veículos",       icon = { "boats:boat", "carts:cart" } },
 	{ id = "bichos",      label = "Bichos",         icon = { "mobs:lasso", "mobs:egg", "default:apple" } },
+	{ id = "roupas",      label = "Roupas/armadura", icon = { "3d_armor:chestplate_diamond", "clothing:shirt_white", "default:mese_crystal" } },
 	{ id = "ferramentas", label = "Ferramentas",    icon = { "default:pick_diamond" } },
 	{ id = "comida",      label = "Comida",         icon = { "farming:bread", "default:apple" } },
 	{ id = "outros",      label = "Outros",         icon = { "default:stick" } },
@@ -73,6 +193,8 @@ local PORTAS = set({ "doors", "xpanes", "odw", "lsw", "dsw" })
 local MOVEIS = set({ "modern", "decor_api", "bench_n_stuff", "beds", "christmastree" })
 local CORES = set({ "colored_concrete", "x_clay", "wool", "dye", "unifieddyes" })
 local PLANTAS = set({ "herbs", "flowers" })
+local ROUPAS = set({ "3d_armor", "shields", "clothing", "3d_armor_gloves_redo", "speed_boots",
+	"3d_armor_stand", "offhand" })
 local CONSTRUCAO = set({ "moreblocks", "mt_expansion", "mypaths", "stairs", "walls" })
 
 -- Palavras do nome tecnico (separadas por "_") que indicam a categoria.
@@ -139,6 +261,10 @@ local function categorize(name, def)
 	end
 	if mod == "summer" then return "verao" end
 	if LUZES[mod] then return "luzes" end
+	if ROUPAS[mod] or mod:find("^armor_") or has_group_prefix(g, "armor_")
+			or (g.clothing or 0) ~= 0 or (g.cape or 0) ~= 0 then
+		return "roupas"
+	end
 	if has_group_prefix(g, "food_") or (g.food or 0) ~= 0 or (g.eatable or 0) ~= 0 then
 		return "comida"
 	end
@@ -217,6 +343,17 @@ function catalogo.counts()
 		end
 	end
 	return #all_items, table.concat(out, " ")
+end
+
+local function visible_categories()
+	ensure_built()
+	local out = {}
+	for _, c in ipairs(CATEGORIES) do
+		if c.id == "recentes" or c.id == "todos" or #(by_cat[c.id] or {}) > 0 then
+			out[#out + 1] = c
+		end
+	end
+	return out
 end
 
 local function icon_of(cat)
@@ -410,14 +547,20 @@ end
 
 -- Itens grandes para tocar com o dedo no celular: cada quadro tem 1,9 de
 -- lado (o inventario normal usa 0,75). Na tela cheia cabem 5 x 4 = 20.
-local ITEM_SPC = 2.0
-local ITEM_BTN = 1.9
+-- mineleo.catalogo_tamanho: lado do quadro (1.2 a 3; padrao 1.9). Vale na hora.
+local ITEM_SPC, ITEM_BTN = 2.0, 1.9
+local function update_item_size()
+	local t = tonumber(settings:get("mineleo.catalogo_tamanho")) or 1.9
+	t = math.max(1.2, math.min(3, t))
+	ITEM_BTN, ITEM_SPC = t, t + 0.1
+end
 -- Botoes de categoria e do cabecalho
 local CAT_H = 0.95
 local CAT_SPC = 1.05
 local HEAD_H = 0.95
 
 local function layout(style)
+	update_item_size()
 	local lite = style.is_lite_mode
 	local slot = ui.imgscale or 1.25
 	local L = {
@@ -509,7 +652,7 @@ local function get_formspec(player, style)
 	if style.is_lite_mode then
 		-- Tela pequena (modo lite): lista suspensa em vez dos botoes.
 		local labels, idx = {}, 1
-		for i, c in ipairs(CATEGORIES) do
+		for i, c in ipairs(visible_categories()) do
 			labels[i] = F(c.label)
 			if c.id == s.cat then idx = i end
 		end
@@ -520,7 +663,8 @@ local function get_formspec(player, style)
 		local ccols = 2
 		local cell_w = (rw - 0.1 * (ccols - 1)) / ccols
 		local text_w = cell_w - CAT_H - 0.05
-		for i, c in ipairs(CATEGORIES) do
+		local cats = visible_categories()
+		for i, c in ipairs(cats) do
 			local col = (i - 1) % ccols
 			local row = math.floor((i - 1) / ccols)
 			local x = rx + col * (cell_w + 0.1)
@@ -538,7 +682,7 @@ local function get_formspec(player, style)
 			add(("button[%f,%f;%f,%f;%s;%s]"):format(
 				x + CAT_H + 0.05, cy, text_w, CAT_H, txt_id, F(c.label)))
 		end
-		y = y + math.ceil(#CATEGORIES / ccols) * CAT_SPC + 0.1
+		y = y + math.ceil(#cats / ccols) * CAT_SPC + 0.1
 	end
 
 	if ui.trash_enabled or ui.is_creative(pname) or minetest.get_player_privs(pname).give then
@@ -561,8 +705,109 @@ ui.register_button(PAGE, {
 })
 -- Botao do catalogo primeiro na barra de abas.
 table.insert(ui.buttons, 1, table.remove(ui.buttons))
--- Abrir o inventario cai direto no catalogo.
-ui.default = PAGE
+
+---------------------------------------------------------------------------
+-- Configuracoes do inventario (painel; valem na hora):
+--   mineleo.catalogo_inicial = true   abrir o inventario cai no catalogo
+--   mineleo.inv_ordem = a,b,c         ordem dos icones da barra de baixo
+--   mineleo.inv_ocultos = a,b         icones escondidos
+--   mineleo.inv_icones_tamanho = 1    tamanho dos icones (1 a 2)
+--   mineleo.barra_espacos = 8         espacos da barra rapida (1 a 16)
+---------------------------------------------------------------------------
+
+function catalogo.apply_default_page()
+	ui.default = settings:get_bool("mineleo.catalogo_inicial", true) and PAGE or "craft"
+end
+catalogo.apply_default_page()
+
+local function csv(key)
+	local out, seen = {}, {}
+	for v in (settings:get(key) or ""):gmatch("[^,%s]+") do
+		if not seen[v] then out[#out + 1] = v; seen[v] = true end
+	end
+	return out, seen
+end
+
+local master_buttons -- todos os icones, na ordem em que os mods registraram
+local applied_key
+
+-- Lista de todos os icones na ordem configurada (com os escondidos).
+function catalogo.inventory_buttons()
+	if not master_buttons then
+		master_buttons = {}
+		for i, b in ipairs(ui.buttons) do master_buttons[i] = b end
+	end
+	local by_name, out, used = {}, {}, {}
+	for _, b in ipairs(master_buttons) do by_name[b.name] = b end
+	for _, n in ipairs((csv("mineleo.inv_ordem"))) do
+		if by_name[n] and not used[n] then out[#out + 1] = by_name[n]; used[n] = true end
+	end
+	for _, b in ipairs(master_buttons) do
+		if not used[b.name] then out[#out + 1] = b; used[b.name] = true end
+	end
+	return out
+end
+
+function catalogo.apply_buttons(force)
+	local key = (settings:get("mineleo.inv_ordem") or "") .. "|" .. (settings:get("mineleo.inv_ocultos") or "")
+	if key == applied_key and not force then return end
+	applied_key = key
+	local ordered = catalogo.inventory_buttons()
+	local _, hidden = csv("mineleo.inv_ocultos")
+	for i = #ui.buttons, 1, -1 do ui.buttons[i] = nil end
+	for _, b in ipairs(ordered) do
+		if not hidden[b.name] then ui.buttons[#ui.buttons + 1] = b end
+	end
+end
+
+-- Icones maiores: aumenta botoes e espacamento e diminui colunas/linhas na
+-- mesma proporcao (a lista de itens das outras abas tambem se ajusta).
+local orig_per_player = ui.get_per_player_formspec
+function ui.get_per_player_formspec(player_name)
+	local style = orig_per_player(player_name)
+	local k = tonumber(settings:get("mineleo.inv_icones_tamanho")) or 1
+	k = math.max(1, math.min(2, k))
+	if k > 1.01 then
+		style.btn_size = style.btn_size * k
+		style.btn_spc = style.btn_spc * k
+		style.main_button_cols = math.max(1, math.floor(style.main_button_cols / k))
+		style.pagecols = math.max(1, math.floor(style.pagecols / k))
+		style.pagerows = math.max(1, math.floor(style.pagerows / k))
+		style.items_per_page = style.pagecols * style.pagerows
+		if style.main_button_x < style.page_x then
+			style.main_button_y = style.formh - style.btn_spc - 0.1
+		else
+			style.main_button_y = style.formh - style.main_button_rows * style.btn_spc - 0.1
+		end
+	end
+	return style
+end
+
+local orig_get_formspec = ui.get_formspec
+function ui.get_formspec(player, page)
+	catalogo.apply_buttons()
+	return orig_get_formspec(player, page)
+end
+
+function catalogo.apply_hotbar(player)
+	local n = tonumber(settings:get("mineleo.barra_espacos")) or 8
+	n = math.max(1, math.min(16, math.floor(n)))
+	player:hud_set_hotbar_itemcount(n)
+end
+minetest.register_on_joinplayer(function(player)
+	catalogo.apply_hotbar(player)
+end)
+
+-- Reaplica tudo para quem esta conectado (o painel chama depois de mudar).
+function catalogo.apply_all()
+	catalogo.apply_default_page()
+	catalogo.apply_buttons(true)
+	for _, player in ipairs(minetest.get_connected_players()) do
+		catalogo.apply_hotbar(player)
+		local pname = player:get_player_name()
+		ui.set_inventory_formspec(player, ui.current_page[pname] or ui.default)
+	end
+end
 
 ---------------------------------------------------------------------------
 -- Cliques
@@ -648,8 +893,9 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			end
 		end
 		local dd = tonumber(fields.catalogo_dd)
-		if not changed and dd and CATEGORIES[dd] and CATEGORIES[dd].id ~= s.cat then
-			s.cat, s.page, s.busca, s.busca_txt, s.msg = CATEGORIES[dd].id, 1, "", "", ""
+		local cats = visible_categories()
+		if not changed and dd and cats[dd] and cats[dd].id ~= s.cat then
+			s.cat, s.page, s.busca, s.busca_txt, s.msg = cats[dd].id, 1, "", "", ""
 			changed = true
 		end
 	end

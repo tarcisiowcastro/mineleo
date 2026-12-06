@@ -1,7 +1,10 @@
 -- Per-player opt-in speed boost. physics_override.speed is a multiplier
 -- on top of whatever movement_speed_* + fast-mode already gives, so this
 -- stacks with the existing default_privs fast/fly, it doesn't replace it.
-local TURBO_SPEED = 2.5
+-- Velocidade do turbo: mineleo.turbo_velocidade (padrao 2.5)
+local function turbo_speed()
+	return math.max(1.1, tonumber(minetest.settings:get("mineleo.turbo_velocidade")) or 2.5)
+end
 local NORMAL_SPEED = 1
 
 -- pova re-applies the summed physics every second, so a raw
@@ -39,8 +42,9 @@ minetest.register_chatcommand("turbo", {
 		end
 
 		turbo_on[name] = true
-		set_speed(player, TURBO_SPEED)
-		return true, "Turbo ligado (velocidade x" .. TURBO_SPEED .. ")"
+		local speed = turbo_speed()
+		set_speed(player, speed)
+		return true, "Turbo ligado (velocidade x" .. speed .. ")"
 	end,
 })
 

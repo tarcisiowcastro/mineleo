@@ -86,7 +86,11 @@ local function build_formspec(label, defs)
 	return table.concat(fs)
 end
 
-local LEASH_RADIUS = 10
+-- Distancia maxima que o bicho invocado se afasta do ponto onde nasceu:
+-- mineleo.bichos_coleira (padrao 10; 0 = solto)
+local function leash_radius()
+	return tonumber(minetest.settings:get("mineleo.bichos_coleira")) or 10
+end
 local LEASH_CHECK_INTERVAL = 0.5
 local LEASH_PULL_FACTOR = 0.2 -- fraction of the remaining distance per correction
 local leash_timer = 0
@@ -102,13 +106,14 @@ minetest.register_globalstep(function(dtime)
 		return
 	end
 	leash_timer = 0
+	local radius = leash_radius()
 
 	for _, luaentity in pairs(minetest.luaentities) do
 		local origin = luaentity._leash_origin
 		local obj = luaentity.object
 		if origin and obj then
 			local pos = obj:get_pos()
-			if pos and vector.distance(pos, origin) > LEASH_RADIUS then
+			if pos and radius > 0 and vector.distance(pos, origin) > radius then
 				local pulled = vector.new(
 					pos.x + (origin.x - pos.x) * LEASH_PULL_FACTOR,
 					pos.y + (origin.y - pos.y) * LEASH_PULL_FACTOR,

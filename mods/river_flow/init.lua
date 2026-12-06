@@ -28,6 +28,8 @@ local directions = {
 
 local function fill_cavity(start)
 	if start.y > SEA_LEVEL then return end
+	-- mineleo.mar_enche_tuneis = false desliga (vale na hora)
+	if not minetest.settings:get_bool("mineleo.mar_enche_tuneis", true) then return end
 
 	local queue = { start }
 	local head = 1

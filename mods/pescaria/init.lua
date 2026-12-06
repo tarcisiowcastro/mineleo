@@ -127,7 +127,10 @@ local function agua_valida(nodename)
 	return minetest.get_item_group(nodename, "water") > 0
 end
 
-local ALCANCE_PESCA = 20
+-- Alcance da vara: mineleo.pesca_alcance (padrao 20 blocos)
+local function alcance_pesca()
+	return math.max(4, tonumber(minetest.settings:get("mineleo.pesca_alcance")) or 20)
+end
 
 -- pointed_thing do clique não é confiável aqui: água não é sempre "pointable"
 -- nessa versão do engine, então o clique chega com pointed_thing.type =
@@ -137,7 +140,7 @@ agua_na_mira = function(user)
 	local olho = user:get_pos()
 	olho.y = olho.y + 1.5
 	local dir = user:get_look_dir()
-	local destino = vector.add(olho, vector.multiply(dir, ALCANCE_PESCA))
+	local destino = vector.add(olho, vector.multiply(dir, alcance_pesca()))
 
 	local ray = minetest.raycast(olho, destino, false, true)
 	for pointed in ray do

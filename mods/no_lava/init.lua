@@ -10,7 +10,9 @@ for name, def in pairs(core.registered_nodes) do
 	end
 end
 
+-- mineleo.sem_lava = false deixa a lava existir de novo (vale na hora).
 local function clean(pos)
+	if not core.settings:get_bool("mineleo.sem_lava", true) then return end
 	core.set_node(pos, { name = "air" })
 end
 

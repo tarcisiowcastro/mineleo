@@ -3,10 +3,19 @@
 -- naquele ponto.
 local S = minetest.get_translator("garrafa_tesouro")
 
-local MIN_DIST = 64 -- distância mínima no mesmo planeta, em blocos
-local MAX_DIST = 180
-local PROFUNDIDADE = 3
-local HOUSE_GAP = 2
+-- Configuracoes (painel ou minetest.conf; valem na hora):
+--   mineleo.tesouro_dist_min = 64   distancia minima do tesouro, em blocos
+--   mineleo.tesouro_dist_max = 180  distancia maxima
+--   mineleo.tesouro_profundidade = 3  blocos abaixo da superficie
+--   mineleo.casas_distancia = 2     blocos livres obrigatorios entre casas
+local function cfg_int(key, default, min)
+	local n = tonumber(minetest.settings:get(key))
+	return math.max(min or 0, n and math.floor(n) or default)
+end
+local function MIN_DIST() return cfg_int("mineleo.tesouro_dist_min", 64, 1) end
+local function MAX_DIST() return math.max(MIN_DIST(), cfg_int("mineleo.tesouro_dist_max", 180, 1)) end
+local function PROFUNDIDADE() return cfg_int("mineleo.tesouro_profundidade", 3, 0) end
+local function HOUSE_GAP() return cfg_int("mineleo.casas_distancia", 2, 0) end
 local storage = minetest.get_mod_storage()
 local houses = minetest.deserialize(storage:get_string("houses")) or {}
 local forms_open = {}
@@ -56,7 +65,7 @@ function garrafa_tesouro.casas_na_area(p1, p2)
 	for _, house in pairs(houses) do
 		if house.start and house.size then
 			local h1, h2 = house_bounds(house.start, house.size, house.rotation)
-			h1, h2 = vector.subtract(h1, HOUSE_GAP), vector.add(h2, HOUSE_GAP)
+			h1, h2 = vector.subtract(h1, HOUSE_GAP()), vector.add(h2, HOUSE_GAP())
 			if overlaps(p1, p2, h1, h2) then out[#out + 1] = { h1, h2 } end
 		end
 	end
@@ -65,8 +74,8 @@ end
 
 local function house_collision(start, size, rotation, ignored_id)
 	local p1, p2 = house_bounds(start, size, rotation)
-	p1 = vector.subtract(p1, HOUSE_GAP)
-	p2 = vector.add(p2, HOUSE_GAP)
+	p1 = vector.subtract(p1, HOUSE_GAP())
+	p2 = vector.add(p2, HOUSE_GAP())
 	for id, house in pairs(houses) do
 		if id ~= ignored_id and house.start and house.size then
 			local h1, h2 = house_bounds(house.start, house.size, house.rotation)
@@ -476,7 +485,7 @@ local function colocar_deed(itemstack, placer, pointed_thing, def)
 	local _, fim = house_bounds(inicio, tamanho, rotation)
 	if minetest.is_protected(inicio, dono) or minetest.is_protected(fim, dono) then return itemstack end
 	if house_collision(inicio, tamanho, rotation) then
-		minetest.chat_send_player(dono, S("Não há espaço: deixe pelo menos @1 blocos livres entre as casas.", HOUSE_GAP))
+		minetest.chat_send_player(dono, S("Não há espaço: deixe pelo menos @1 blocos livres entre as casas.", HOUSE_GAP()))
 		return itemstack
 	end
 	if def.castelo and def.estilo ~= "esquema" then
@@ -1045,7 +1054,7 @@ minetest.register_chatcommand("deeds", {description=S("Abre o catálogo de deeds
 -- depois a partir do plano onde a garrafa foi aberta.
 local function sortear_local_tesouro(pos)
 	local angulo = math.random() * math.pi * 2
-	local distancia = math.random(MIN_DIST, MAX_DIST)
+	local distancia = math.random(MIN_DIST(), MAX_DIST())
 	return math.floor(pos.x + math.cos(angulo) * distancia),
 		math.floor(pos.z + math.sin(angulo) * distancia)
 end
@@ -1071,7 +1080,7 @@ local function enterrar_bau(x, z, y_referencia, nome_jogador)
 			return
 		end
 
-		local pos_bau = {x = x, y = superficie_y - PROFUNDIDADE, z = z}
+		local pos_bau = {x = x, y = superficie_y - PROFUNDIDADE(), z = z}
 		minetest.set_node(pos_bau, {name = "default:chest"})
 
 		local meta = minetest.get_meta(pos_bau)
@@ -1110,7 +1119,7 @@ minetest.register_craftitem("garrafa_tesouro:garrafa", {
 		end
 
 		minetest.chat_send_player(nome,
-			S("A garrafa revela um mapa antigo no mesmo planeta! Vá até o local marcado e cave cerca de @1 blocos abaixo da superfície.", PROFUNDIDADE))
+			S("A garrafa revela um mapa antigo no mesmo planeta! Vá até o local marcado e cave cerca de @1 blocos abaixo da superfície.", PROFUNDIDADE()))
 		minetest.sound_play("default_glass_footstep",
 			{pos = pos, gain = 0.5, max_hear_distance = 8}, true)
 

@@ -1,3 +1,9 @@
+-- mineleo.so_picareta = false desliga a regra (reinicie o servidor para as
+-- ferramentas e a mao voltarem ao normal).
+if not core.settings:get_bool("mineleo.so_picareta", true) then
+	return
+end
+
 local original_node_dig = core.node_dig
 
 local function is_pickaxe(name)

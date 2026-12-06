@@ -45,6 +45,8 @@ mods/*
 !mods/terreno_plano/**
 !mods/vida_comida
 !mods/vida_comida/**
+!mods/mods_removidos
+!mods/mods_removidos/**
 textures/
 *.log
 .idea/

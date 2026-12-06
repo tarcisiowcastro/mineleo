@@ -141,9 +141,13 @@ minetest.register_chatcommand("povoar_vilas", {
 	end,
 })
 
+-- mineleo.vilas_intervalo: minutos entre passadas automaticas (0 = so manual)
 local function periodic_pass()
-	populate_all(nil)
-	minetest.after(300, periodic_pass)
+	local minutos = tonumber(minetest.settings:get("mineleo.vilas_intervalo")) or 5
+	if minutos > 0 then
+		populate_all(nil)
+	end
+	minetest.after(math.max(1, minutos) * 60, periodic_pass)
 end
 
 minetest.after(30, periodic_pass)

@@ -11,8 +11,19 @@ local MONSTROS = {
 	"dmobs:pig_evil",
 }
 
-local MAX_POR_JOGADOR = 4
-local DANO = 2 -- dano extra por segundo quando o bicho encosta no jogador
+-- Configuracoes (painel ou minetest.conf; valem na hora):
+--   mineleo.noite_bichos = true        bichos aparecem de noite
+--   mineleo.noite_max_bichos = 4       maximo de bichos perto de cada jogador
+--   mineleo.noite_dano = 2             dano extra por segundo quando o bicho encosta
+--   mineleo.noite_sons = true          uivos e som de terror
+--   mineleo.noite_voz = true           voz gravada "a noite chegou"
+--   mineleo.noite_voz_intervalo = 90   segundos entre repeticoes da voz
+--   mineleo.noite_avisos = true        aviso no chat ao anoitecer/amanhecer
+--   mineleo.ninguem_morre = true       a vida para em 1 (ninguem morre)
+--   mineleo.sem_pvp = true             jogador nao machuca jogador
+local settings = core.settings
+local function cfg_num(key, default) return tonumber(settings:get(key)) or default end
+local function cfg_bool(key, default) return settings:get_bool(key, default) end
 
 local function is_night(t)
 	t = t or core.get_timeofday()
@@ -77,7 +88,7 @@ local function spawn_perto(player)
 	if not ao_ar_livre(ppos) then
 		return -- jogador dentro de casa: nada aparece
 	end
-	if contar_perto(ppos, 40) >= MAX_POR_JOGADOR then
+	if contar_perto(ppos, 40) >= cfg_num("mineleo.noite_max_bichos", 4) then
 		return
 	end
 	for _ = 1, 6 do
@@ -110,7 +121,6 @@ end
 
 -- Loop principal
 local t_spawn, t_casa, t_som, t_voz = 0, 0, 0, 0
-local INTERVALO_VOZ = 90 -- segundos entre repeticoes da voz durante a noite
 local proximo_som = 0
 
 core.register_globalstep(function(dtime)
@@ -142,7 +152,10 @@ core.register_globalstep(function(dtime)
 						-- ataque: garante dano mesmo se o mob nao bater
 						if vector.distance(pos, ppos) < 2 and ao_ar_livre(ppos)
 								and player:get_hp() > 0 then
-							player:set_hp(player:get_hp() - DANO, { type = "set_hp", from = "mod" })
+							local dano = cfg_num("mineleo.noite_dano", 2)
+							if dano > 0 then
+								player:set_hp(player:get_hp() - dano, { type = "set_hp", from = "mod" })
+							end
 						end
 					end
 				end
@@ -152,7 +165,10 @@ core.register_globalstep(function(dtime)
 
 	-- Sons: avisos ao anoitecer e uivos durante a noite
 	t_som = t_som + dtime
-	if t_som >= proximo_som then
+	if t_som >= proximo_som and not cfg_bool("mineleo.noite_sons", true) then
+		t_som = 0
+		proximo_som = 10
+	elseif t_som >= proximo_som then
 		t_som = 0
 		if is_dusk(tod) then
 			proximo_som = math.random(12, 20)
@@ -173,9 +189,9 @@ core.register_globalstep(function(dtime)
 	end
 
 	-- Voz gravada "a noite chegou" repetindo durante a noite
-	if noite then
+	if noite and cfg_bool("mineleo.noite_voz", true) then
 		t_voz = t_voz + dtime
-		if t_voz >= INTERVALO_VOZ then
+		if t_voz >= cfg_num("mineleo.noite_voz_intervalo", 90) then
 			t_voz = 0
 			core.sound_play("noite_perigosa_voz_noite", { gain = 1.0 }, true)
 		end
@@ -186,7 +202,7 @@ core.register_globalstep(function(dtime)
 	t_spawn = t_spawn + dtime
 	if t_spawn >= 8 then
 		t_spawn = 0
-		if noite and #disponiveis > 0 then
+		if noite and #disponiveis > 0 and cfg_bool("mineleo.noite_bichos", true) then
 			for _, player in ipairs(core.get_connected_players()) do
 				spawn_perto(player)
 			end
@@ -219,7 +235,7 @@ core.register_globalstep(function(dtime)
 	if t_chat < 3 then return end
 	t_chat = 0
 	local n = is_night()
-	if estava_noite ~= nil and n ~= estava_noite then
+	if estava_noite ~= nil and n ~= estava_noite and cfg_bool("mineleo.noite_avisos", true) then
 		core.sound_play(n and "noite_perigosa_voz_noite" or "noite_perigosa_voz_dia",
 			{ gain = 1.0 }, true)
 		core.chat_send_all(n and core.colorize("#ff4040", "A noite chegou... entre em casa!")
@@ -230,10 +246,11 @@ end)
 
 -- Ninguem morre: qualquer dano (bichos, queda, afogamento...) para em 1 de vida.
 core.register_on_player_hpchange(function(player, change, reason)
-	if change < 0 and reason and reason.object and reason.object:is_player() then
+	if change < 0 and reason and reason.object and reason.object:is_player()
+			and cfg_bool("mineleo.sem_pvp", true) then
 		return 0 -- dano vindo de outro jogador (flechas, armas etc.)
 	end
-	if change < 0 then
+	if change < 0 and cfg_bool("mineleo.ninguem_morre", true) then
 		local hp = player:get_hp()
 		if hp + change < 1 then
 			return math.min(0, 1 - hp)
@@ -244,7 +261,7 @@ end, true)
 
 -- Sem fogo amigo: jogador nao machuca jogador.
 core.register_on_punchplayer(function(_, hitter)
-	if hitter and hitter:is_player() then
+	if hitter and hitter:is_player() and cfg_bool("mineleo.sem_pvp", true) then
 		return true
 	end
 end)

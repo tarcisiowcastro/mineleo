@@ -75,7 +75,15 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   - **busca** em português ou inglês, sem precisar de acento (`tijolo`,
     `cama`, `carro`, `lampada`, `guarda-sol`...);
   - **Recentes** guarda os 32 últimos itens pegos por cada jogador;
-  - lixeira ao lado do inventário.
+  - lixeira ao lado do inventário;
+  - **escrituras de casas e ovos/bichos não aparecem** no inventário: ficam só
+    no painel de admin (`mineleo.esconder_admin = false` traz de volta);
+  - **itens que só servem de ingrediente** (lingote, pau, papel, peças,
+    corantes...) também somem, porque no criativo tudo já vem pronto. Ficam
+    comida, combustível, munição, sementes, roupas e itens com uso próprio
+    (sela, coleira de nome, ferramenta de conserto do avião, gemas de dragão...).
+    `mineleo.esconder_ingredientes = false` traz de volta e
+    `mineleo.ingredientes_manter = mod:item,mod:item2` mantém itens específicos.
   No celular (tela "lite" do Unified Inventory) as categorias viram uma lista
   suspensa. Ao iniciar, o log mostra `[catalogo] N itens; por categoria: ...`.
 - **`mob_spawn_panel`** (mod próprio deste repo, não é de terceiros) — painel
@@ -329,11 +337,11 @@ ainda aceita o Luanti 5.6.1):
 - **[X Clay](https://content.luanti.org/packages/SaKeL/x_clay/)** — argila colorida.
 - **[Herbs](https://content.luanti.org/packages/Clyde/herbs/)** — ervas e flores.
 - **[Bench n Stuff](https://content.luanti.org/packages/TumeniNodes/bench_n_stuff/)** — bancos.
-- **[My Boardgames](https://content.luanti.org/packages/Don/myboardgames/)** —
-  xadrez, damas, Uno, ligue 4, gomoku, ludo (pachisi), cobras e escadas,
-  labirintos e outros jogos de tabuleiro (17 mods `my*`). Entrou no lugar do
-  [NodeCore Chess](https://content.luanti.org/packages/Kimapr/nc_chess/), que
-  só funciona no jogo NodeCore, não no Minetest Game.
+- ~~My Boardgames~~ (xadrez, damas, Uno...): **removido a pedido**. As peças
+  que já estavam no mapa viram ar (`mods_removidos`, lista em
+  `mods/mods_removidos/blocos_removidos.txt`). O
+  [NodeCore Chess](https://content.luanti.org/packages/Kimapr/nc_chess/)
+  pedido no começo só funciona no jogo NodeCore.
 - **`terreno_plano`** (mod próprio) — o terreno **que ainda vai ser gerado**
   fica com grandes planícies, morros mais baixos e montanhas raras e mais
   baixas (só no mapgen v7, o padrão; em outro mapgen não faz nada e avisa no

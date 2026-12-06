@@ -261,10 +261,19 @@ core.register_chatcommand("ladeira", {
 -- Nunca mexe em construcao: a coluna inteira e pulada se tiver qualquer bloco
 -- que nao seja terreno natural, se estiver protegida ou se encostar numa casa
 -- registrada (garrafa_tesouro).
-local FLAT_MAX_RADIUS = 40
+-- Limites (painel ou minetest.conf; valem na hora):
+--   mineleo.aplainar_raio_max = 40     (no maximo 100)
+--   mineleo.aplainar_altura_max = 80   (no maximo 200)
+--   mineleo.aplainar_aterro = 24       profundidade padrao do aterro (no maximo 64)
+local function cfg_int(key, default, lo, hi)
+	local n = tonumber(core.settings:get(key))
+	n = n and math.floor(n) or default
+	return math.max(lo, math.min(hi, n))
+end
+local function FLAT_MAX_RADIUS() return cfg_int("mineleo.aplainar_raio_max", 40, 1, 100) end
 local FLAT_DEFAULT_HEIGHT = 40
-local FLAT_MAX_HEIGHT = 80
-local FLAT_FILL_DEPTH = 24
+local function FLAT_MAX_HEIGHT() return cfg_int("mineleo.aplainar_altura_max", 80, 1, 200) end
+local function FLAT_FILL_DEPTH() return cfg_int("mineleo.aplainar_aterro", 24, 0, 64) end
 -- Desfazer de /aplainar guarda muitos blocos: so as ultimas 3 ficam na memoria.
 local FLAT_MAX_UNDO = 3
 
@@ -345,10 +354,10 @@ local function inside(boxes, x, z)
 	return false
 end
 
-local function do_flatten(name, center, radius, height)
+local function do_flatten(name, center, radius, height, depth)
 	if not natural then build_natural() end
 	local y0 = center.y
-	local minp = { x = center.x - radius, y = y0 - FLAT_FILL_DEPTH, z = center.z - radius }
+	local minp = { x = center.x - radius, y = y0 - depth, z = center.z - radius }
 	local maxp = { x = center.x + radius, y = y0 + height, z = center.z + radius }
 
 	-- Superficie: o bloco em que a pessoa pisa, se for chao natural; senao grama.
@@ -444,7 +453,7 @@ local function do_flatten(name, center, radius, height)
 end
 
 core.register_chatcommand("aplainar", {
-	params = "<raio> [altura]",
+	params = "<raio> [altura] [aterro]",
 	description = "Deixa plano o terreno natural em volta de voce, na altura do bloco em que voce pisa",
 	privs = { server = true },
 	func = function(name, param)
@@ -452,15 +461,17 @@ core.register_chatcommand("aplainar", {
 		if not player then
 			return false, "Jogador nao encontrado"
 		end
-		local r_s, h_s = (param or ""):match("^(%S+)%s*(%S*)$")
+		local r_s, h_s, d_s = (param or ""):match("^(%S+)%s*(%S*)%s*(%S*)$")
 		local radius = tonumber(r_s or "")
 		if not radius or radius < 1 then
-			return false, "Uso: /aplainar <raio> [altura] (raio 1 a " .. FLAT_MAX_RADIUS ..
-				", altura 1 a " .. FLAT_MAX_HEIGHT .. ", padrao " .. FLAT_DEFAULT_HEIGHT .. ")"
+			return false, "Uso: /aplainar <raio> [altura] [aterro] (raio 1 a " .. FLAT_MAX_RADIUS() ..
+				", altura 1 a " .. FLAT_MAX_HEIGHT() .. ", padrao " .. FLAT_DEFAULT_HEIGHT ..
+				"; aterro 0 a 64, padrao " .. FLAT_FILL_DEPTH() .. ")"
 		end
-		radius = math.min(math.floor(radius), FLAT_MAX_RADIUS)
+		radius = math.min(math.floor(radius), FLAT_MAX_RADIUS())
 		local height = math.max(1, math.min(math.floor(tonumber(h_s or "") or FLAT_DEFAULT_HEIGHT),
-			FLAT_MAX_HEIGHT))
+			FLAT_MAX_HEIGHT()))
+		local depth = math.max(0, math.min(64, math.floor(tonumber(d_s or "") or FLAT_FILL_DEPTH())))
 
 		local pos = player:get_pos()
 		local center = { x = math.floor(pos.x + 0.5), y = math.floor(pos.y + 0.5) - 1,
@@ -470,7 +481,7 @@ core.register_chatcommand("aplainar", {
 			return false, "Fique em pe no chao (sem voar), na altura que quer deixar plana"
 		end
 
-		local minp = { x = center.x - radius, y = center.y - FLAT_FILL_DEPTH, z = center.z - radius }
+		local minp = { x = center.x - radius, y = center.y - depth, z = center.z - radius }
 		local maxp = { x = center.x + radius, y = center.y + height, z = center.z + radius }
 		core.emerge_area(minp, maxp, function(_, action, remaining)
 			if remaining > 0 then return end
@@ -478,7 +489,7 @@ core.register_chatcommand("aplainar", {
 				core.chat_send_player(name, "Aplainar: nao consegui carregar a area")
 				return
 			end
-			local done, skipped, changed = do_flatten(name, center, radius, height)
+			local done, skipped, changed = do_flatten(name, center, radius, height, depth)
 			core.chat_send_player(name, ("Aplainado: %d colunas, %d blocos alterados%s. /desfazer volta."):format(
 				done, changed, skipped > 0
 					and (" (%d colunas puladas: construcao, casa ou area protegida)"):format(skipped)
