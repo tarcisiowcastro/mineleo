@@ -169,6 +169,10 @@ x_clay SaKeL/x_clay 39553
 herbs Clyde/herbs 23134
 bench_n_stuff TumeniNodes/bench_n_stuff 38289
 myboardgames Don/myboardgames 33925
+player_monoids Byakuren/player_monoids 26974
+lighting_monoid TestificateMods/lighting_monoid 27651
+climate_api TestificateMods/climate_api 27649
+regional_weather TestificateMods/regional_weather 27650
 "
 echo "$zips" | while read -r dir pkg rel; do
   [ -z "$dir" ] && continue

@@ -349,6 +349,19 @@ ainda aceita o Luanti 5.6.1):
     mod não desfaz. Para voltar ao padrão do Luanti, ponha
     `terreno_plano.ativo = false` no `minetest.conf` e reinicie.
 
+- **[Regional Weather](https://content.luanti.org/packages/TestificateMods/regional_weather/)**
+  (+ **[Climate API](https://content.luanti.org/packages/TestificateMods/climate_api/)**,
+  `lighting_monoid` e `player_monoids`) — clima de verdade, diferente em
+  cada região: chuva, tempestade, neve, granizo, neblina e tempestade de
+  areia no deserto. Nas regiões frias **a neve vai empilhando camadas no
+  chão e em cima das coisas**, e derrete quando esquenta; na chuva aparecem
+  poças e a chuva apaga fogo. A neve não destrói plantações
+  (`regional_weather_snow_griefing = false`, forçado pelo `entrypoint.sh`).
+  Comandos: `/weather` mostra o clima onde você está; com a priv `weather`,
+  `/set_weather <clima> on|off|auto` liga, desliga ou volta ao automático
+  (ex.: `/set_weather regional_weather:snow_heavy on`) e `/set_heat`
+  muda a temperatura.
+
 ⚠️ **Não instalado**: o
 [Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)
 foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
