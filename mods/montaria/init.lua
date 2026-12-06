@@ -274,6 +274,8 @@ montaria.riders = riders
 -- Campos salvos no bicho. mobs_redo salva sozinho todo campo do self;
 -- creatura (Animalia) so salva o que passa por memorize().
 local CAMPOS = { "_mt_dono", "_mt_nome", "_mt_ordem", "_mt_tamed_antes", "_mt_owner_antes" }
+-- Aparencia escolhida pelo dono (continua mesmo se ele liberar o bicho).
+local VISUAL = { "_mt_cor", "_mt_escala", "_mt_brilho", "_mt_tex_orig", "_mt_vs_orig", "_mt_glow_orig" }
 
 local function lembrar(self, k, v)
 	self[k] = v
@@ -282,11 +284,58 @@ end
 
 local function recuperar(self)
 	if self.recall and self.perm_data then
-		for _, k in ipairs(CAMPOS) do
-			local v = self:recall(k)
-			if v ~= nil then self[k] = v end
+		for _, lista in ipairs({ CAMPOS, VISUAL }) do
+			for _, k in ipairs(lista) do
+				local v = self:recall(k)
+				if v ~= nil then self[k] = v end
+			end
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- Personalizar: cor (tinta por cima da textura), tamanho e brilho.
+---------------------------------------------------------------------------
+
+local CORES = {
+	{ "Original", nil }, { "Branco", "#FFFFFF" }, { "Preto", "#202020" },
+	{ "Vermelho", "#E53935" }, { "Laranja", "#FB8C00" }, { "Amarelo", "#FDD835" },
+	{ "Verde", "#43A047" }, { "Azul", "#1E88E5" }, { "Roxo", "#8E24AA" },
+	{ "Rosa", "#EC407A" }, { "Marrom", "#795548" }, { "Dourado", "#D4AF37" },
+}
+local ESCALAS = { { "Pequeno", 0.6 }, { "Normal", 1 }, { "Grande", 1.5 }, { "Gigante", 2.2 } }
+local INTENSIDADE = 140 -- 0 a 255: quanto da cor vai por cima da textura
+
+local function aplicar_visual(self)
+	local obj = self.object
+	if not (obj and obj:get_pos()) then return end
+	local props = obj:get_properties()
+	local novo = {}
+	if self._mt_cor or self._mt_tex_orig then
+		if not self._mt_tex_orig then lembrar(self, "_mt_tex_orig", table.copy(props.textures or {})) end
+		local tex = {}
+		for i, t in ipairs(self._mt_tex_orig) do
+			if self._mt_cor and type(t) == "string" and t ~= "" and t ~= "blank.png" then
+				tex[i] = "(" .. t .. ")^[colorize:" .. self._mt_cor .. ":" .. INTENSIDADE
+			else
+				tex[i] = t
+			end
+		end
+		novo.textures = tex
+	end
+	if self._mt_escala or self._mt_vs_orig then
+		if not self._mt_vs_orig then
+			local vs = props.visual_size or { x = 1, y = 1, z = 1 }
+			lembrar(self, "_mt_vs_orig", { x = vs.x, y = vs.y, z = vs.z or vs.x })
+		end
+		local k, vs = self._mt_escala or 1, self._mt_vs_orig
+		novo.visual_size = { x = vs.x * k, y = vs.y * k, z = vs.z * k }
+	end
+	if self._mt_brilho ~= nil then
+		if self._mt_glow_orig == nil then lembrar(self, "_mt_glow_orig", props.glow or 0) end
+		novo.glow = self._mt_brilho and 12 or self._mt_glow_orig
+	end
+	if next(novo) then obj:set_properties(novo) end
 end
 
 -- Nome do bicho: branco sobre fundo escuro (o Luanti nao tem negrito em
@@ -480,7 +529,7 @@ local function abrir_menu(self, player)
 	local nome = self._mt_nome or ""
 	local titulo = nome ~= "" and nome or "Seu bicho"
 	if self._mt_dono ~= pname then titulo = titulo .. " (de " .. (self._mt_dono or "?") .. ")" end
-	local fs = "formspec_version[4]size[8,7.6]" ..
+	local fs = "formspec_version[4]size[8,8.7]" ..
 		"label[0.4,0.6;" .. esc(titulo) .. "]" ..
 		"label[0.4,1.1;Agora: " .. esc(ORDEM_TXT[self._mt_ordem] or "Parado") .. "]" ..
 		"button_exit[0.4,1.5;7.2,0.9;montar;Montar]" ..
@@ -490,9 +539,67 @@ local function abrir_menu(self, player)
 		"button_exit[4.1,4.3;3.5,0.9;acompanhar;Acompanhar]" ..
 		"button_exit[0.4,5.4;3.5,0.9;passear;Passear]" ..
 		"button_exit[4.1,5.4;3.5,0.9;liberar;Liberar]" ..
-		"button_exit[0.4,6.5;7.2,0.8;fechar;Fechar]"
+		"button[0.4,6.5;7.2,0.9;personalizar;Personalizar (cor, tamanho, brilho)]" ..
+		"button_exit[0.4,7.6;7.2,0.8;fechar;Fechar]"
 	minetest.show_formspec(pname, "montaria:menu", fs)
 end
+
+local function abrir_visual(self, player)
+	local pname = player:get_player_name()
+	menus[pname] = self.object
+	local fs = { "formspec_version[4]size[9,9.4]",
+		"label[0.4,0.6;Personalizar " .. esc(self._mt_nome or "seu bicho") .. "]",
+		"label[0.4,1.2;Cor]" }
+	-- Cores em grade 4 x 3, cada botao pintado com a propria cor.
+	for i, c in ipairs(CORES) do
+		local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
+		local x, y = 0.4 + col * 2.1, 1.5 + row * 1.0
+		local id = "cor_" .. i
+		local escolhida = (self._mt_cor == c[2])
+		if c[2] then
+			local txt = (c[2] == "#FFFFFF" or c[2] == "#FDD835" or c[2] == "#D4AF37") and "#000000" or "#FFFFFF"
+			fs[#fs + 1] = ("style[%s;bgcolor=%s;textcolor=%s]"):format(id, c[2], txt)
+		end
+		fs[#fs + 1] = ("button[%f,%f;2,0.85;%s;%s]"):format(x, y, id, esc((escolhida and "> " or "") .. c[1]))
+	end
+	fs[#fs + 1] = "label[0.4,4.85;Tamanho]"
+	for i, e in ipairs(ESCALAS) do
+		local escolhida = (self._mt_escala or 1) == e[2]
+		fs[#fs + 1] = ("button[%f,5.1;2,0.85;esc_%d;%s]"):format(0.4 + (i - 1) * 2.1, i,
+			esc((escolhida and "> " or "") .. e[1]))
+	end
+	fs[#fs + 1] = "label[0.4,6.35;Brilho no escuro]"
+	fs[#fs + 1] = ("button[0.4,6.6;4.1,0.85;brilho;%s]"):format(self._mt_brilho and "> Brilhando" or "Brilhar")
+	fs[#fs + 1] = ("button[4.6,6.6;4.0,0.85;sem_brilho;%s]"):format(self._mt_brilho and "Sem brilho" or "> Sem brilho")
+	fs[#fs + 1] = "button[0.4,8.0;4.1,0.9;voltar;Voltar]"
+	fs[#fs + 1] = "button_exit[4.6,8.0;4.0,0.9;fechar;Fechar]"
+	minetest.show_formspec(pname, "montaria:visual", table.concat(fs))
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if formname ~= "montaria:visual" then return end
+	local pname = player:get_player_name()
+	local obj = menus[pname]
+	menus[pname] = nil
+	local self = obj and obj:get_luaentity()
+	if not self or not self._mt_dono or not dono_ou_admin(self, pname) then return true end
+	local ppos, opos = player:get_pos(), obj:get_pos()
+	if not (ppos and opos) or vector.distance(ppos, opos) > 12 then return true end
+	if fields.quit or fields.fechar then return true end
+	if fields.voltar then abrir_menu(self, player) return true end
+
+	for i, c in ipairs(CORES) do
+		if fields["cor_" .. i] then lembrar(self, "_mt_cor", c[2]) end
+	end
+	for i, e in ipairs(ESCALAS) do
+		if fields["esc_" .. i] then lembrar(self, "_mt_escala", e[2] ~= 1 and e[2] or nil) end
+	end
+	if fields.brilho then lembrar(self, "_mt_brilho", true) end
+	if fields.sem_brilho then lembrar(self, "_mt_brilho", false) end
+	aplicar_visual(self)
+	abrir_visual(self, player)
+	return true
+end)
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
 	if formname ~= "montaria:menu" then return end
@@ -521,6 +628,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		lembrar(self, "_mt_ordem", ordem)
 		self._montaria_anim = nil
 		minetest.chat_send_player(pname, ORDEM_TXT[ordem] .. ".")
+	elseif fields.personalizar then
+		abrir_visual(self, player)
 	elseif fields.liberar then
 		liberar(self)
 		self._montaria_anim = nil
@@ -581,6 +690,7 @@ local function wrap(name, def)
 		if self.object and self.object:get_pos() then
 			recuperar(self)
 			if self._mt_nome then mostrar_nome(self) end
+			if self._mt_cor or self._mt_escala or self._mt_brilho ~= nil then aplicar_visual(self) end
 		end
 		return ret
 	end
