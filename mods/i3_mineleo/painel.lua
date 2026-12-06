@@ -107,6 +107,7 @@ local function draw_itens(out, player, data, s, x, w, H)
 	out[#out + 1] = ("tooltip[cp_modo;%s]"):format(F("Tocar no item: pega a pilha, pega 1 ou mostra a receita"))
 	out[#out + 1] = ("button[%.2f,0.2;%.2f,0.9;cp_ajustes;%s]"):format(x + w - ajw, ajw, F("Ajustes"))
 
+	out[#out + 1] = i3_mineleo.campo(x, 1.2, w - 2.1, 0.9, "cp_busca")
 	out[#out + 1] = ("field[%.2f,1.2;%.2f,0.9;cp_busca;;%s]field_close_on_enter[cp_busca;false]")
 		:format(x, w - 2.1, F(s.busca_txt or ""))
 	out[#out + 1] = ("button[%.2f,1.2;1,0.9;cp_buscar;%s]button[%.2f,1.2;1,0.9;cp_limpar;X]")
@@ -151,6 +152,7 @@ local function draw_cats(out, player, data, s, x, w, H)
 	out[#out + 1] = ("label[%.2f,0.6;%s]"):format(x, F("Escolha a categoria"))
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	-- busca em todos os itens direto daqui
+	out[#out + 1] = i3_mineleo.campo(x, 1.15, w - 1.1, 0.9, "cp_busca")
 	out[#out + 1] = ("field[%.2f,1.15;%.2f,0.9;cp_busca;;%s]field_close_on_enter[cp_busca;false]")
 		:format(x, w - 1.1, F(s.busca_txt or ""))
 	out[#out + 1] = ("button[%.2f,1.15;1,0.9;cp_buscar;%s]tooltip[cp_buscar;%s]")
@@ -205,9 +207,11 @@ function i3.items_panel(fs, player, data, H)
 	local pw = (data.panel_w or 8) - 0.2
 	local out = {
 		("box[%.2f,0;%.2f,%.2f;%s]"):format(x0, pw, H, LY.g("fundo_painel") or "#202227F2"),
-		("style_type[button;font_size=%d;border=false;bgcolor=%s]"):format(
-			tonumber(LY.g("fonte_botao")) or 15, LY.g("cor_botao") or "#3a3d45"),
-		"style_type[item_image_button;border=false;bgcolor=#2f3238]",
+		i3_mineleo.estilo_botoes("button,image_button", LY.g("fonte_botao"), LY.g("cor_botao") or "#3a3d45"),
+		i3_mineleo.estilo_botoes("item_image_button", 15, "#2f3238"),
+		-- cores dos botoes de navegacao (busca, paginas, voltar)
+		"style[cp_buscar;bgcolor=#3B8526]style[cp_limpar;bgcolor=#8B2A2A]style[cp_voltar;bgcolor=#55606E]",
+		"style[cp_prev,cp_next,cp_aprev,cp_anext,cp_mo_prev,cp_mo_next;bgcolor=#2D5F8A]",
 	}
 	local ok, err = pcall(VIEWS[s.view] or draw_itens, out, player, data, s, x0 + 0.15, pw - 0.3, H)
 	if not ok then

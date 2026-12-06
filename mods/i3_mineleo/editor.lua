@@ -84,7 +84,7 @@ local function formspec(player)
 	if not b then s.sel = nil end
 	local out = {
 		"formspec_version[6]size[25,14]no_prepend[]bgcolor[#101114F0;true]",
-		"style_type[button;bgcolor=#3a3d45;font_size=15]",
+		i3_mineleo.estilo_botoes("button,button_exit", 15, "#3a3d45"),
 		("label[0.3,0.45;%s]"):format(F("Layout do inventário (vale para todos, salva na hora)")),
 		("box[%.2f,%.2f;10.4,7.0;#1a1c20]"):format(PX - 0.1, PY - 0.1),
 		("box[%.2f,%.2f;10.4,4.6;#26282e]"):format(PX - 0.1, PY + 7.0),

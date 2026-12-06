@@ -16,6 +16,19 @@ local ui = unified_inventory
 
 i3_mineleo = {}
 
+-- Fundo dos botoes: com border=false o Luanti nao desenha fundo nenhum (a
+-- cor some). Uma imagem branca arredondada recebe a cor de cada botao.
+function i3_mineleo.estilo_botoes(tipos, fonte, cor)
+	return ("style_type[%s;font_size=%d;border=false;bgcolor=%s;bgimg=i3_mineleo_botao.png;bgimg_middle=4;"
+		.. "bgimg_pressed=i3_mineleo_botao_apertado.png]"):format(tipos, tonumber(fonte) or 15, cor or "#3a3d45")
+end
+
+-- Fundo e moldura de um campo de texto (antes do field[]).
+function i3_mineleo.campo(x, y, w, h, id)
+	return ("image[%.2f,%.2f;%.2f,%.2f;i3_mineleo_campo.png;4]style[%s;border=false;textcolor=#FFFFFF]")
+		:format(x - 0.05, y - 0.05, w + 0.1, h + 0.1, id)
+end
+
 ---------------------------------------------------------------------------
 -- Ponte: paginas do Unified Inventory abertas como janela
 ---------------------------------------------------------------------------
@@ -31,7 +44,7 @@ local function with_close_button(fs)
 		return ("size[%s,%.2f]"):format(w, h + 1.0)
 	end, 1)
 	if not h then return fs end
-	return fs .. ("style[i3m_fechar;font=bold]button_exit[0.3,%.2f;4,0.8;i3m_fechar;%s]")
+	return fs .. i3_mineleo.estilo_botoes("button_exit", 16, "#8B2A2A") .. ("style[i3m_fechar;font=bold]button_exit[0.3,%.2f;4,0.8;i3m_fechar;%s]")
 		:format(h + 0.1, F("< Voltar ao jogo"))
 end
 

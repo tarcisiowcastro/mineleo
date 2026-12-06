@@ -82,6 +82,18 @@ minetest.register_on_mods_loaded(function()
 	table.sort(ESCUDOS)
 end)
 
+-- O 3D Armor tambem pinta o escudo achatado na textura do boneco: com a
+-- peca 3D no braco ficavam dois escudos. A pintura sai (a protecao fica).
+minetest.register_on_mods_loaded(function()
+	if not minetest.global_exists("armor") then return end
+	for name, def in pairs(minetest.registered_items) do
+		if (def.groups or {}).armor_shield and def.texture ~= "blank.png" then
+			local tex = (def.texture or name:gsub("%:", "_")):gsub("%.png$", "")
+			minetest.override_item(name, { texture = "blank.png", preview = def.preview or (tex .. "_preview.png") })
+		end
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- Mao direita (wieldview do 3D Armor)
 ---------------------------------------------------------------------------

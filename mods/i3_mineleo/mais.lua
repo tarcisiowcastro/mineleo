@@ -46,7 +46,8 @@ local function formspec(player, data, fs)
 
 	local out = {
 		("label[0.4,0.55;%s]"):format(F("Mais opções")),
-		"style_type[button;font_size=15;border=false;bgcolor=#3a3d45]",
+		i3_mineleo.estilo_botoes("button,image_button", 15, "#3a3d45"),
+		"style[i3m_mais_prev,i3m_mais_next;bgcolor=#2D5F8A]",
 	}
 	if #list == 0 then
 		out[#out + 1] = ("label[0.4,1.4;%s]"):format(F("Nada por aqui ainda."))

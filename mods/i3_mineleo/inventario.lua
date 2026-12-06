@@ -153,7 +153,7 @@ local function botao_especial(out, player, b, id, w, h)
 		local mw = math.min(w * 0.45, h * 0.6)
 		out[#out + 1] = i3_mineleo.model(player, b.x + 0.02, b.y + 0.02, mw, h - 0.04, id .. "_m")
 		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x + mw + 0.1, b.y + h / 2, F(label))
-		out[#out + 1] = ("style[%s;bgcolor=#00000000;bgimg=blank.png;border=false]"):format(id)
+		out[#out + 1] = ("style[%s;bgcolor=#00000000;bgimg=blank.png;bgimg_pressed=blank.png;border=false]"):format(id)
 		out[#out + 1] = ("image_button[%.2f,%.2f;%.2f,%.2f;%s;%s;]"):format(b.x, b.y, w, h, F("blank.png"), id)
 		return true
 	end
@@ -178,8 +178,8 @@ end
 function i3_mineleo.render_blocos(player, out, opts)
 	opts = opts or {}
 	out[#out + 1] = "style_type[list;size=1;spacing=0.1]"
-	out[#out + 1] = ("style_type[button,image_button,item_image_button;font_size=%d;border=false;bgcolor=%s]")
-		:format(num(L.g("fonte_botao"), 15), L.g("cor_botao") or "#3a3d45")
+	out[#out + 1] = i3_mineleo.estilo_botoes("button,image_button,item_image_button",
+		num(L.g("fonte_botao"), 15), L.g("cor_botao") or "#3a3d45")
 	for _, b in ipairs(L.blocos()) do
 		if b.vis ~= false or opts.editor then
 			local fn = DESENHO[b.tipo]

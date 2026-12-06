@@ -130,6 +130,7 @@ local function detalhe(out, player, s, p, x, w)
 	local nx = bx + 1.2 + 4 * 1.5 + 0.2
 	local nw = x + w - nx - 1.4
 	if nw >= 1.5 then
+		out[#out + 1] = i3_mineleo.campo(nx, by, nw, 0.75, "cp_pt_nome")
 		out[#out + 1] = ("field[%.2f,%.2f;%.2f,0.75;cp_pt_nome;;%s]field_close_on_enter[cp_pt_nome;false]"):format(
 			nx, by, nw, F(r.nome or ""))
 		out[#out + 1] = ("button[%.2f,%.2f;1.2,0.75;cp_pt_nome_ok;%s]tooltip[cp_pt_nome_ok;%s]"):format(
