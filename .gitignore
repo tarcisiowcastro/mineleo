@@ -47,6 +47,8 @@ mods/*
 !mods/vida_comida/**
 !mods/mods_removidos
 !mods/mods_removidos/**
+!mods/clima_mineleo
+!mods/clima_mineleo/**
 textures/
 *.log
 .idea/
