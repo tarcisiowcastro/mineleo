@@ -75,6 +75,19 @@ jobs:
 
           echo "== Commit atual: $(git log --oneline -1)"
 
+          # Espaco em disco vai como anotacao (aparece no resumo do run sem
+          # precisar abrir o log). Com o disco quase cheio o backup e o build
+          # falhariam no meio, entao para antes de mexer em qualquer coisa.
+          USO=$(df -P / | awk 'NR==2{print $5}' | tr -d %)
+          LIVRE=$(df -Ph / | awk 'NR==2{print $4}')
+          NBKP=$(ls /root/mineleo-backups/mineleo-*.tar.gz 2>/dev/null | wc -l)
+          TBKP=$(du -sh /root/mineleo-backups 2>/dev/null | cut -f1)
+          echo "::notice title=Disco antes do deploy::${USO}% usado, ${LIVRE} livres; ${NBKP} backups ocupando ${TBKP:-0}"
+          if [ "$USO" -ge 90 ]; then
+            echo "::error title=Disco cheio::${USO}% usado. Rode o Diagnostico da VPS com limpar=true antes do deploy."
+            exit 1
+          fi
+
           # Backup no maximo a cada 6 horas no deploy automatico (cada um tem
           # ~1 GB e o disco enchia com varios deploys no mesmo dia). Rodando
           # o workflow na mao com backup marcado, faz sempre.
@@ -110,7 +123,7 @@ jobs:
           echo "== Limpando imagens antigas do Docker"
           docker image prune -f >/dev/null || true
           docker builder prune -f --filter until=48h >/dev/null || true
-          df -h / | tail -1
+          echo "::notice title=Disco depois do deploy::$(df -Ph / | awk 'NR==2{print $5" usado, "$4" livres"}')"
 
           echo "== Aguardando o servidor"
           sleep 20

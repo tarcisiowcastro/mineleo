@@ -7,17 +7,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BACKUP_DIR="${BACKUP_DIR:-/root/mineleo-backups}"
-KEEP_DAYS="${KEEP_DAYS:-2}"
+# Quantos backups manter (os mais novos). Cada um tem ~1 GB e o disco ja
+# lotou guardando por idade.
+KEEP="${KEEP:-2}"
 FILE="$BACKUP_DIR/mineleo-$(date +%Y%m%d-%H%M%S).tar.gz"
 
 mkdir -p "$BACKUP_DIR"
 
-# Religa o servidor mesmo se o tar falhar no meio.
-trap 'docker compose start' EXIT
+# Se o tar falhar no meio (ex.: disco cheio), apaga o arquivo pela metade
+# (senao ele contaria como um dos backups mantidos) e religa o servidor.
+trap 'rm -f "$FILE"; docker compose start' EXIT
 docker compose stop -t 180
 tar -czf "$FILE" world mods minetest.conf
 trap - EXIT
 docker compose start
 
-find "$BACKUP_DIR" -name 'mineleo-*.tar.gz' -mtime +"$KEEP_DAYS" -delete
+# Apaga so depois do novo pronto, para nunca ficar sem backup.
+ls -1t "$BACKUP_DIR"/mineleo-*.tar.gz | tail -n +"$((KEEP + 1))" | xargs -r rm -f --
 echo "Backup salvo em $FILE"
