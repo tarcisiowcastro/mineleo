@@ -187,6 +187,13 @@ local function draw_ajustes(out, player, data, s, x, w, H)
 	end
 	out[#out + 1] = ("label[%.2f,4.4;%s]"):format(x,
 		F("Menos itens = quadros maiores (melhor para tocar no celular)."))
+	if i3_mineleo.abrir_editor and minetest.check_player_privs(player, { server = true }) then
+		out[#out + 1] = ("label[%.2f,5.4;%s]"):format(x, F("Administração"))
+		out[#out + 1] = ("style[cp_editar_inv;bgcolor=#1E6FB8]button[%.2f,5.8;4.6,1.1;cp_editar_inv;%s]")
+			:format(x, F("Editar inventário"))
+		out[#out + 1] = ("tooltip[cp_editar_inv;%s]"):format(
+			F("Muda os botões, posições, ícones e abas do inventário de todo mundo"))
+	end
 end
 
 local VIEWS = { itens = draw_itens, cats = draw_cats, ajustes = draw_ajustes }
@@ -274,6 +281,12 @@ local function on_fields(player, formname, f)
 		s.view, changed = "cats", true
 	elseif f.cp_ajustes then
 		s.view, changed = "ajustes", true
+	elseif f.cp_editar_inv then
+		local name = player:get_player_name()
+		if i3_mineleo.abrir_editor and minetest.check_player_privs(name, { server = true }) then
+			minetest.after(0.1, i3_mineleo.abrir_editor, name)
+		end
+		return true
 	elseif f.cp_voltar then
 		s.view, changed = "itens", true
 	else
