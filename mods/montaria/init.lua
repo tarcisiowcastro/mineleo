@@ -2,7 +2,8 @@
 -- sem sela e sem domar. O bicho passa a ter dono.
 --
 --   * Mao vazia + botao direito (no celular: segurar o dedo no bicho) abre o
---     menu do bicho. Se ele nao tem dono, passa a ser seu. Bicho de outro
+--     menu do bicho. Se ele nao tem dono, passa a ser seu (e ja comeca
+--     acompanhando). Bicho de outro
 --     jogador so o dono (ou admin) mexe.
 --   * Menu: Montar, Dar nome, Ficar parado, Acompanhar (segue o dono e, se
 --     ficar muito longe, aparece do lado dele), Passear (anda solto como
@@ -288,28 +289,32 @@ local function recuperar(self)
 	end
 end
 
+-- Nome do bicho: branco sobre fundo escuro (o Luanti nao tem negrito em
+-- nametag; o fundo deixa o nome destacado e legivel).
+local function mostrar_nome(self)
+	local nome = self._mt_nome or ""
+	self.object:set_properties({
+		nametag = nome,
+		nametag_color = "#FFFFFF",
+		nametag_bgcolor = nome ~= "" and "#000000B4" or false,
+	})
+end
+
 local function aplicar_nome(self, nome)
-	local obj = self.object
 	if self._cmi_is_mob then
-		-- mobs_redo guarda o nome em _nametag e pinta pela vida.
+		-- mobs_redo guarda o nome em _nametag (o update_tag dele pintaria
+		-- pela vida; o wrap abaixo mantem branco).
 		self.nametag = nil
 		self._nametag = nome
-		if nome == "" then
-			obj:set_properties({ nametag = "" })
-		elseif self.update_tag then
-			pcall(self.update_tag, self, nome)
-		end
-	else
-		if self.memorize and self.perm_data then
-			self.nametag = self:memorize("nametag", nome ~= "" and nome or nil)
-		end
-		obj:set_properties({ nametag = nome, nametag_color = "#FFFFFF" })
+	elseif self.memorize and self.perm_data then
+		self.nametag = self:memorize("nametag", nome ~= "" and nome or nil)
 	end
+	mostrar_nome(self)
 end
 
 local function adotar(self, pname)
 	lembrar(self, "_mt_dono", pname)
-	lembrar(self, "_mt_ordem", "parado")
+	lembrar(self, "_mt_ordem", "acompanhar")
 	if self._cmi_is_mob then
 		-- tamed: mobs_redo nao some com o bicho; owner: so o dono usa laco/rede.
 		lembrar(self, "_mt_tamed_antes", self.tamed and true or false)
@@ -511,9 +516,7 @@ local function wrap(name, def)
 		if old_activate then ret = old_activate(self, staticdata, dtime, ...) end
 		if self.object and self.object:get_pos() then
 			recuperar(self)
-			if self._mt_nome and not self._cmi_is_mob then
-				self.object:set_properties({ nametag = self._mt_nome, nametag_color = "#FFFFFF" })
-			end
+			if self._mt_nome then mostrar_nome(self) end
 		end
 		return ret
 	end
@@ -542,6 +545,14 @@ local function wrap(name, def)
 				return false
 			end
 			return old_death(self, ...)
+		end
+	end
+	-- mobs_redo: nome dado aqui fica branco (sem a cor da vida).
+	local old_tag = def.update_tag
+	if old_tag then
+		def.update_tag = function(self, ...)
+			if self._mt_nome then return mostrar_nome(self) end
+			return old_tag(self, ...)
 		end
 	end
 	-- creatura: todo dano passa por hurt().
