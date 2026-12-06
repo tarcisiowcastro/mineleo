@@ -94,6 +94,10 @@ jobs:
           # Sai como anotacao no resumo do run (visivel sem abrir o log).
           $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
           cd /root/mineleo
+          L2() { tr '\n' ' ' | tr -cd '[:alnum:] _.,:-' | cut -c1-4000; }
+          echo "::notice title=Comandos 1::$(grep -rhoE 'register_chatcommand\(\s*\"[^\"]+\"' mods --include=*.lua 2>/dev/null | sed -E 's/.*\"([^\"]+)\"/\1/' | sort -u | head -170 | L2)"
+          echo "::notice title=Comandos 2::$(grep -rhoE 'register_chatcommand\(\s*\"[^\"]+\"' mods --include=*.lua 2>/dev/null | sed -E 's/.*\"([^\"]+)\"/\1/' | sort -u | tail -n +171 | L2)"
+          echo "::notice title=Botoes antigos (Unified Inventory)::$(grep -rhoE 'register_button\(\s*\"[^\"]+\"' mods --include=*.lua 2>/dev/null | sed -E 's/.*\"([^\"]+)\"/\1/' | sort -u | L2)"
           echo "::notice title=Erros dos mods proprios (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -E 'ERROR|traceback|i3_mineleo|montaria\]|mods/(i3_mineleo|montaria|montar_padrao|painel_mineleo)' | grep -v mg_generated_map | tail -12 | cut -c1-260 | tr '\n' ';')"
           echo "::notice title=Container agora::$(docker inspect --format '{{.State.Status}} restarts={{.RestartCount}} desde={{.State.StartedAt}}' mineleo-luanti 2>&1)"
           echo "::notice title=Disco::$(df -Ph / | awk 'NR==2{print $5" usado, "$4" livres de "$2}')"
