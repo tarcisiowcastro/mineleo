@@ -524,6 +524,19 @@ local function current_list(player, s)
 	return by_cat[s.cat] or all_items, CAT_BY_ID[s.cat].label
 end
 
+-- Para o inventario I3 (mod i3_mineleo), que mostra o catalogo no painel da
+-- direita com o layout dele.
+catalogo.CATEGORIES = CATEGORIES
+catalogo.CAT_BY_ID = CAT_BY_ID
+catalogo.visible_categories = visible_categories
+catalogo.icon_of = icon_of
+catalogo.get_recent = get_recent
+catalogo.push_recent = push_recent
+catalogo.player_lang = player_lang
+function catalogo.list(player, cat, busca)
+	return current_list(player, { cat = cat, busca = busca or "" })
+end
+
 ---------------------------------------------------------------------------
 -- Formspec
 ---------------------------------------------------------------------------
@@ -828,6 +841,7 @@ end
 local function can_take(pname)
 	return ui.is_creative(pname) or minetest.get_player_privs(pname).give
 end
+catalogo.can_take = can_take
 
 local function on_item(player, s, idx)
 	local pname = player:get_player_name()

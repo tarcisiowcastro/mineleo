@@ -6,8 +6,8 @@
 local F = minetest.formspec_escape
 local ui = unified_inventory
 
--- Ja existem no I3 (receitas e a tela de craft).
-local SKIP = { craft = true, craftguide = true }
+-- Ja existem no inventario (receitas, craft, catalogo, roupas do boneco).
+local SKIP = { craft = true, craftguide = true, catalogo = true, clothing = true, edit_skin = true }
 
 local COLS, ROWS = 3, 8
 local PER_PAGE = COLS * ROWS

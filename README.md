@@ -422,22 +422,17 @@ ainda aceita o Luanti 5.6.1):
   céu sumia e voltava). Agora o clima só mexe no céu de quem está na Terra,
   até Y `water_level + mineleo.clima_y_max` (1000).
   `mineleo.clima_ceu = false` desliga o céu do clima em todo lugar.
-- **Armaduras, escudos e roupas** — [3D Armor](https://content.luanti.org/packages/stu/3d_armor/)
+- **Armaduras e escudos** — [3D Armor](https://content.luanti.org/packages/stu/3d_armor/)
   (madeira, cacto, aço, bronze, ouro, diamante, mithril, cristal, nether,
   **escudos**, suporte de armadura e o item da mão aparecendo no boneco),
   [Armor Expanded](https://content.luanti.org/packages/Crystalwarrior/armor_expanded/)
-  (couro e tecido), [luvas](https://content.luanti.org/packages/BryanGruik15/3d_armor_gloves_redo/),
-  [botas especiais](https://content.luanti.org/packages/UbuntuJared/speed_boots/)
-  (correr, pular mais) e [Clothing](https://content.luanti.org/packages/SFENCE/clothing/):
-  gorro, camiseta, camisa, regata, calça, bermuda, capuz, luvas e capa em 15
-  cores (as ~1100 combinações de duas cores ficam fora do inventário;
-  `mineleo.roupas_duas_cores = true` traz de volta). Tudo na categoria
-  **Roupas/armadura** do catálogo. Para vestir: ícones de **armadura** e de
-  **roupa** na barra de baixo do inventário (tela do boneco). As máquinas de
-  tecer/tingir do Clothing ficam desligadas (`clothing_enable_craft = false`,
-  forçado pelo `entrypoint.sh`; elas pediriam o mod `appliances`).
-  `roupas_mineleo` (mod próprio) faz a roupa aparecer no boneco junto da
-  skin do Edit Skin, embaixo da armadura.
+  (couro e tecido), [luvas](https://content.luanti.org/packages/BryanGruik15/3d_armor_gloves_redo/)
+  e [botas especiais](https://content.luanti.org/packages/UbuntuJared/speed_boots/)
+  (correr, pular mais). Tudo na categoria **Roupas/armadura** do catálogo;
+  para vestir, os espaços de armadura da aba Inventário (veja I3 abaixo).
+  O mod Clothing saiu em 06/12/2026 (roupa agora é pelo **Corpo**, Edit
+  Skin): as roupas dele somem do inventário de quem entra e o tear vira ar
+  (`mods_removidos`). `mods/roupas_mineleo` ficou na pasta, desativado.
 - **Segunda mão** ([Offhand](https://content.luanti.org/packages/SFENCE/offhand/)
   + `controls`) — segure duas coisas: picareta numa mão, tocha na outra. O
   espaço **"Mão 2"** fica no catálogo, do lado da lixeira (arraste a tocha
@@ -498,11 +493,30 @@ foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
   janela, com "Voltar ao jogo" embaixo). A ordem e os ícones escondidos do
   painel (`mineleo.inv_ordem`, `mineleo.inv_ocultos`) valem para essa aba.
   Itens escondidos pelo catálogo também ficam fora da lista do I3.
-  - Aba **Visual**: boneco, segunda mão (tocha, escudo...), pele (Edit
-    Skin), roupas e o **editor de aparência**: capacete, peitoral, calças,
-    botas, luvas e escudo com o desenho de qualquer peça do jogo (ou
-    "Equipado"/"Nenhum") e 18 cores; cor do item na mão; brilho no escuro.
-    É só visual: a proteção vem do que está vestido. Fica salvo no jogador.
+  O I3 é fixado numa versão com o patch `scripts/patches/i3.patch` (deixa
+  o `i3_mineleo` trocar a lista da direita e a largura da tela).
+  - Aba **Inventário**: boneco ao vivo (toda mudança aparece nele), craft,
+    lixeira, segunda mão, proteção/cura e:
+    - **espaços de armadura** (capacete, peitoral, calças, botas, luvas,
+      escudo): tocar abre à direita todas as peças daquela parte; tocar numa
+      peça **veste de verdade** (com proteção). No criativo a peça vem de
+      graça; sem criativo só as que estão na mochila (as outras ficam
+      escuras). **Tirar** desveste; 18 cores por parte (só aparência);
+    - **Corpo**: pele, rosto, cabelo, olhos, roupa (Edit Skin);
+    - **Capa**: cor, emblema e borda dourada; a capa balança andando,
+      correndo e caindo. Se ficar fora do lugar nas costas, admin ajusta com
+      `/capa_ajuste <altura> <distancia> [inverter]` (padrão `6.4 -1.3`);
+    - **Montarias** (como no WoW): escolha a terrestre e a voadora entre
+      todos os bichos do servidor. Todo jogador ganha os itens **Sela**
+      (chama/manda embora a terrestre) e **Pena** (a voadora) — deixe na
+      barra; também `/montaria terra|ar`. A chamada some quando você desce;
+    - **Animações**: sentar, deitar, acenar, danças (balanço, festa, robô,
+      polichinelo) e **Michael Jackson** (moonwalk + giro). Andar, pular ou
+      agachar sai.
+  - Painel da direita = **Catálogo**: categorias, busca, recentes, tocar no
+    item pega a pilha / 1 / mostra a receita. **Ajustes**: quantos itens por
+    página (12 a 80; menos = quadros maiores). Sem rolagem: páginas.
+  - A tela acompanha o tamanho da janela; no celular ocupa a tela toda.
 
 `castle_tapestries` ficou de fora porque depende do
 `unifieddyes`, cuja versão mais nova exige 5.10+. Agora o `unifieddyes` está

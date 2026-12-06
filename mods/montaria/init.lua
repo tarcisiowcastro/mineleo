@@ -118,6 +118,14 @@ end
 local function release_mob(r)
 	local obj = r.obj
 	local ent = obj and obj:get_luaentity()
+	if ent and ent._mt_invocada then
+		-- Montaria chamada da colecao: some quando o jogador desce.
+		ent._montaria_rider = nil
+		minetest.after(0.3, function()
+			if obj:get_pos() then obj:remove() end
+		end)
+		return
+	end
 	if ent then
 		ent._montaria_rider = nil
 		ent._montaria_anim = nil
@@ -799,3 +807,138 @@ end)
 minetest.register_on_dieplayer(function(player)
 	if riders[player:get_player_name()] then montaria.dismount(player) end
 end)
+
+---------------------------------------------------------------------------
+-- Colecao de montarias (como no WoW): no inventario o jogador escolhe uma
+-- montaria terrestre e uma voadora. Os itens Sela (terrestre) e Pena
+-- (voadora) na barra chamam a escolhida ja montada; tocar de novo (ou
+-- descer) faz ela sumir. Chamada da colecao nao toma dano e nao fica no
+-- mapa.
+---------------------------------------------------------------------------
+
+local META_ESCOLHA = "montaria:escolha"
+local colecao = { terra = {}, ar = {} }
+
+minetest.register_on_mods_loaded(function()
+	for name, def in pairs(minetest.registered_entities) do
+		if is_mob(def) and def.type ~= "npc" and not swims(def) then
+			table.insert(fly_in_air(def) and colecao.ar or colecao.terra, name)
+		end
+	end
+	table.sort(colecao.terra)
+	table.sort(colecao.ar)
+	minetest.log("action", ("[montaria] colecao: %d terrestres, %d voadoras"):format(#colecao.terra, #colecao.ar))
+end)
+
+function montaria.colecao() return colecao end
+
+-- Item que representa o bicho (ovo/spawner com o mesmo nome, se houver).
+function montaria.icone(entname)
+	if minetest.registered_items[entname] then return entname end
+	local mod, bicho = entname:match("^([^:]+):(.+)$")
+	if not mod then return end
+	for _, n in ipairs({ mod .. ":spawn_" .. bicho, entname .. "_set", entname .. "_egg" }) do
+		if minetest.registered_items[n] then return n end
+	end
+end
+
+function montaria.nome_bicho(entname)
+	local item = montaria.icone(entname)
+	local def = item and minetest.registered_items[item]
+	local d = def and def.description
+	if d and d ~= "" then return (d:match("^[^\n]*")) end
+	local b = entname:match(":(.+)$") or entname
+	return (b:gsub("_", " "):gsub("^%l", string.upper))
+end
+
+function montaria.escolha(player)
+	local e = minetest.deserialize(player:get_meta():get_string(META_ESCOLHA))
+	return type(e) == "table" and e or {}
+end
+
+function montaria.escolher(player, tipo, entname)
+	local e = montaria.escolha(player)
+	e[tipo] = entname
+	player:get_meta():set_string(META_ESCOLHA, minetest.serialize(e))
+end
+
+function montaria.invocar(player, tipo)
+	local name = player:get_player_name()
+	local r = riders[name]
+	local ent = r and r.obj and r.obj:get_luaentity()
+	if ent and ent._mt_invocada then
+		montaria.dismount(player)
+		return
+	end
+	if player:get_attach() then
+		minetest.chat_send_player(name, "Desça de onde está primeiro.")
+		return
+	end
+	local lista = colecao[tipo] or {}
+	local esc = montaria.escolha(player)[tipo]
+	if not esc or not minetest.registered_entities[esc] then esc = lista[1] end
+	if not esc then
+		minetest.chat_send_player(name, "Não há montaria desse tipo no servidor.")
+		return
+	end
+	local pos = vector.add(player:get_pos(), { x = 0, y = 0.5, z = 0 })
+	local obj = minetest.add_entity(pos, esc)
+	ent = obj and obj:get_luaentity()
+	if not ent then
+		if obj then obj:remove() end
+		minetest.chat_send_player(name, "Não deu para chamar a montaria aqui.")
+		return
+	end
+	ent._mt_invocada = true
+	adotar(ent, name)
+	montaria.mount(ent, player)
+	if tipo == "ar" then obj:set_velocity({ x = 0, y = 5, z = 0 }) end
+end
+
+local function item_montaria(tipo, nome, img, desc)
+	minetest.register_craftitem("montaria:chamar_" .. tipo, {
+		description = desc,
+		inventory_image = img,
+		wield_image = img,
+		stack_max = 1,
+		groups = { not_in_creative_inventory = 1 },
+		on_use = function(stack, user)
+			if user and user:is_player() then montaria.invocar(user, tipo) end
+		end,
+		on_secondary_use = function(stack, user)
+			if user and user:is_player() then montaria.invocar(user, tipo) end
+		end,
+		on_place = function(stack, user)
+			if user and user:is_player() then montaria.invocar(user, tipo) end
+		end,
+		on_drop = function(stack) return stack end, -- nao cai no chao
+	})
+end
+
+local img_sela = minetest.get_modpath("mobs") and "mobs_saddle.png" or "default_paper.png"
+local img_pena = minetest.get_modpath("animalia") and "animalia_feather.png"
+	or "default_paper.png^[colorize:#4FC3F7:120"
+item_montaria("terra", "Sela", img_sela, "Montaria terrestre\nToque para chamar (ou mandar embora) a sua montaria de chão")
+item_montaria("ar", "Pena", img_pena, "Montaria voadora\nToque para chamar (ou mandar embora) a sua montaria que voa")
+
+-- Todo jogador recebe os dois itens uma vez (de preferencia na barra).
+minetest.register_on_joinplayer(function(player)
+	local meta = player:get_meta()
+	if meta:get_int("montaria:itens") == 1 then return end
+	local inv = player:get_inventory()
+	for _, it in ipairs({ "montaria:chamar_terra", "montaria:chamar_ar" }) do
+		if not inv:contains_item("main", it) then inv:add_item("main", it) end
+	end
+	meta:set_int("montaria:itens", 1)
+end)
+
+minetest.register_chatcommand("montaria", {
+	params = "terra | ar",
+	description = "Chama (ou manda embora) sua montaria terrestre ou voadora",
+	func = function(name, param)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false end
+		montaria.invocar(player, param == "ar" and "ar" or "terra")
+		return true
+	end,
+})

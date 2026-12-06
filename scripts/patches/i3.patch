@@ -1,0 +1,30 @@
+diff --git a/src/gui.lua b/src/gui.lua
+index d998a69..aa4c26b 100644
+--- a/src/gui.lua
++++ b/src/gui.lua
+@@ -1748,9 +1748,15 @@ local function make_fs(player, data)
+ 
+ 	data.inv_width = 10.23
+ 	local full_height = 12
++	local panel_w = i3.panel_width and i3.panel_width(player, data) or 8
++	data.panel_w = panel_w
+ 
+ 	fs("formspec_version[%u]size[%f,%f]no_prepend[]bgcolor[#0000]",
+-		i3.settings.min_fs_version, data.inv_width + 8, full_height)
++		i3.settings.min_fs_version, data.inv_width + panel_w, full_height + (i3.panel_width and 0.6 or 0))
++
++	if i3.fs_extra then
++		fs(i3.fs_extra(player, data))
++	end
+ 
+ 	fs(styles)
+ 
+@@ -1770,6 +1776,8 @@ local function make_fs(player, data)
+ 
+ 	if data.query_item then
+ 		get_panels(fs, data, player)
++	elseif i3.items_panel then
++		i3.items_panel(fs, player, data, full_height)
+ 	else
+ 		get_items_fs(fs, data, player, full_height)
+ 

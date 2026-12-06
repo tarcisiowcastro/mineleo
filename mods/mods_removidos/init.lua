@@ -18,3 +18,27 @@ for line in f:lines() do
 end
 f:close()
 minetest.log("action", ("[mods_removidos] %d blocos antigos viram ar"):format(count))
+
+-- Itens de mods tirados que tem nomes demais para listar (Clothing: cada
+-- roupa em dezenas de cores) somem do inventario de quem entra.
+local PREFIXOS = { "clothing:" }
+minetest.register_on_joinplayer(function(player)
+	local inv = player:get_inventory()
+	if not inv then return end
+	for listname, list in pairs(inv:get_lists()) do
+		local mudou = false
+		for i, stack in ipairs(list) do
+			local name = stack:get_name()
+			if name ~= "" and not minetest.registered_items[name] then
+				for _, p in ipairs(PREFIXOS) do
+					if name:sub(1, #p) == p then
+						list[i] = ItemStack("")
+						mudou = true
+						break
+					end
+				end
+			end
+		end
+		if mudou then inv:set_list(listname, list) end
+	end
+end)

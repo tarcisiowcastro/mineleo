@@ -59,7 +59,6 @@ crafting_bench https://github.com/minetest-mods/crafting_bench
 orbs_of_time https://github.com/minetest-mods/orbs_of_time
 ropes https://github.com/minetest-mods/ropes
 mypaths https://github.com/minetest-mods/mypaths
-i3 https://github.com/minetest-mods/i3
 "
 
 echo "$mods" | while read -r name url; do
@@ -117,7 +116,10 @@ fi
 # - modlib/character_anim: o commit de 2025 corrige o corpo virado nos
 #   clientes Luanti 5.11+, mas usa API do 5.9; o patch adapta para o 5.6.1.
 # - size_editer: corrigido em runtime pelo mod proprio tamanho_jogador.
+# - i3: o patch deixa o mod i3_mineleo trocar a lista de itens da direita
+#   pelo catalogo e ajustar a largura a tela do jogador (tela cheia).
 pinned="
+i3 https://github.com/minetest-mods/i3 9437545ddb629425ddca53d9ef551e29c1810b6a
 modlib https://github.com/appgurueu/modlib 59ed71df15e4e01e0bb096e7b1d709ea9fdb25cb
 character_anim https://github.com/appgurueu/character_anim 61b62ae2c71518bf6363736a63f54010f969c78a
 size_editer https://github.com/HyvoxelCraft/size_editer 9e305c5
@@ -158,8 +160,8 @@ fi
 # - myboardgames: modpack com 17 jogos (xadrez, damas, uno...). Substitui o
 #   NodeCore Chess, que so roda no jogo NodeCore.
 # - 3d_armor (armaduras, escudos, item visivel na mao), armor_expanded (couro
-#   e tecido), luvas, botas especiais e clothing (roupas em dezenas de cores):
-#   tela do boneco no inventario.
+#   e tecido), luvas e botas especiais: escolhidas e vestidas pelo inventario
+#   (i3_mineleo). O clothing saiu (roupa agora e pelo Edit Skin).
 # - offhand (+ controls): segunda mao (tocha + picareta); wielded_light: o que
 #   ilumina na mao (ou na segunda mao) ilumina em volta.
 zips="
@@ -182,7 +184,6 @@ regional_weather TestificateMods/regional_weather 27650
 armor_expanded Crystalwarrior/armor_expanded 13634
 3d_armor_gloves_redo BryanGruik15/3d_armor_gloves_redo 31775
 speed_boots UbuntuJared/speed_boots 8008
-clothing SFENCE/clothing 30723
 controls mt-mods/controls 29873
 offhand SFENCE/offhand 31422
 wielded_light bell07/wielded_light 36618

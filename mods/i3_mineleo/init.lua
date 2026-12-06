@@ -7,8 +7,8 @@
 -- funcionando sem mudar nada. A aba "Mais" do I3 lista esses botoes; ao tocar
 -- num deles a pagina antiga abre como uma janela propria (ponte abaixo).
 --
--- Abas: Inventario (do I3), Visual (pele, armadura/escudo/arma so na
--- aparencia, roupas e segunda mao) e Mais.
+-- Abas: Inventario (boneco, craft, armadura, Corpo, Capa, Montarias; o painel
+-- da direita e o Catalogo) e Mais.
 
 local MP = minetest.get_modpath(minetest.get_current_modname())
 local F = minetest.formspec_escape
@@ -148,19 +148,10 @@ end)
 -- Abas
 ---------------------------------------------------------------------------
 
--- Nome em portugues na aba do inventario.
-do
-	local inv = i3.tabs[1]
-	if inv and inv.name == "inventory" then
-		i3.override_tab("inventory", {
-			description = "Inventário",
-			formspec = inv.formspec,
-			fields = inv.fields,
-			access = inv.access,
-			slots = inv.slots,
-		})
-	end
-end
-
-dofile(MP .. "/visual.lua")
+dofile(MP .. "/painel.lua")
+dofile(MP .. "/inventario.lua")
+dofile(MP .. "/aparencia.lua")
+dofile(MP .. "/capa.lua")
+dofile(MP .. "/montarias.lua")
+dofile(MP .. "/animacoes.lua")
 dofile(MP .. "/mais.lua")

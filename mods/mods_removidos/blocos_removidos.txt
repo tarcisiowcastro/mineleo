@@ -1,3 +1,4 @@
+clothing:loom
 my_game_pieces:black
 my_game_pieces:blue
 my_game_pieces:dice_1
