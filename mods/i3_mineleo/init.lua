@@ -20,11 +20,20 @@ i3_mineleo = {}
 -- cor some). Uma imagem branca arredondada recebe a cor de cada botao.
 i3_mineleo.CINZA = "#C9CDD3"        -- fundo dos botoes
 i3_mineleo.CINZA_ESCOLHIDO = "#8D939B" -- botao marcado/escolhido
+-- A cor vai "assada" na imagem (o tom do bgcolor do Luanti muda conforme o
+-- tema do cliente e saia esverdeado). bgcolor branco = imagem como esta.
+function i3_mineleo.fundo(cor)
+	if type(cor) ~= "string" or not cor:match("^#%x%x%x%x%x%x$") then cor = i3_mineleo.CINZA end
+	return ("bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:%s;bgimg_middle=4;"
+		.. "bgimg_hovered=i3_mineleo_botao.png^[multiply:%s^[brighten;"
+		.. "bgimg_pressed=i3_mineleo_botao_apertado.png^[multiply:%s"):format(cor, cor, cor)
+end
+
 function i3_mineleo.estilo_botoes(tipos, fonte, cor)
 	-- a cor escura antiga vira o cinza claro
 	if not cor or cor == "" or cor:lower() == "#3a3d45" or cor:lower() == "#2f3238" then cor = i3_mineleo.CINZA end
-	return ("style_type[%s;font_size=%d;border=false;bgcolor=%s;textcolor=#1D1F23;bgimg=i3_mineleo_botao.png;"
-		.. "bgimg_middle=4;bgimg_pressed=i3_mineleo_botao_apertado.png]"):format(tipos, tonumber(fonte) or 15, cor)
+	return ("style_type[%s;font_size=%d;border=false;textcolor=#1D1F23;%s]"):format(
+		tipos, tonumber(fonte) or 15, i3_mineleo.fundo(cor:sub(1, 7)))
 end
 
 -- Fundo e moldura de um campo de texto (antes do field[]).

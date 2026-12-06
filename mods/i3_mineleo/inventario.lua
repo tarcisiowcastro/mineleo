@@ -149,7 +149,7 @@ local function botao_especial(out, player, b, id, w, h)
 	elseif ic == "@boneco" then
 		-- fundo, boneco e texto; por cima um botao transparente pega o toque
 		out[#out + 1] = ("box[%.2f,%.2f;%.2f,%.2f;%s]"):format(b.x, b.y, w, h,
-			i3_mineleo.CINZA)
+			(type(b.cor) == "string" and b.cor:match("^#%x%x%x%x%x%x")) and b.cor:sub(1, 7) or (L.g("cor_botao") or i3_mineleo.CINZA))
 		local mw = math.min(w * 0.45, h * 0.6)
 		out[#out + 1] = i3_mineleo.model(player, b.x + 0.02, b.y + 0.02, mw, h - 0.04, id .. "_m")
 		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(b.x + mw + 0.1, b.y + h / 2, F(label))
@@ -165,6 +165,9 @@ DESENHO.botao = function(out, player, b)
 	if b.icone == "@boneco" then
 		botao_especial(out, player, b, id, w, h)
 	else
+		if type(b.cor) == "string" and b.cor:match("^#%x%x%x%x%x%x") then
+			out[#out + 1] = ("style[%s;%s]"):format(id, i3_mineleo.fundo(b.cor:sub(1, 7)))
+		end
 		if not botao_especial(out, player, b, id, w, h) then
 			out[#out + 1] = icone(b, id, b.x, b.y, w, h, b.rotulo or "")
 		end

@@ -47,15 +47,15 @@ i3_mineleo.ACOES = {
 L.DEFAULT_BLOCOS = {
 	{ id = "boneco", tipo = "boneco", x = 0.15, y = 0.2, w = 3.2, h = 5.6 },
 	{ id = "animacoes", tipo = "botao", x = 0.15, y = 5.95, w = 1.55, h = 0.85, rotulo = "Animações",
-		cor = "#6A3FA0", acao = "view", param = "anim", dica = "Sentar, deitar, acenar e dançar" },
+		acao = "view", param = "anim", dica = "Sentar, deitar, acenar e dançar" },
 	{ id = "pets", tipo = "botao", x = 1.8, y = 5.95, w = 1.55, h = 0.85, rotulo = "Pets",
-		cor = "#B26A1E", acao = "view", param = "pets", dica = "Seus bichos: chamar, montar, cor, nome, liberar, remover" },
+		acao = "view", param = "pets", dica = "Seus bichos: chamar, montar, cor, nome, liberar, remover" },
 	{ id = "craft", tipo = "craft", x = 3.55, y = 0.25, tam = 1 },
-	{ id = "maos", tipo = "botao", x = 9.1, y = 0.25, w = 1, h = 0.95, rotulo = "Mãos", cor = "#1E6FB8",
+	{ id = "maos", tipo = "botao", x = 9.1, y = 0.25, w = 1, h = 0.95, rotulo = "Mãos",
 		acao = "view", param = "maos", dica = "Arma ou tocha que aparece na mão direita e na esquerda" },
 	{ id = "lixeira", tipo = "lixeira", x = 9.1, y = 1.35, tam = 1, rotulo = "Lixo" },
 	{ id = "armadura", tipo = "armadura", x = 3.55, y = 3.7, tam = 1, param = "h" },
-	{ id = "corpo", tipo = "botao", x = 3.55, y = 5.0, w = 1.9, h = 1, rotulo = "Corpo", cor = "#3B8526",
+	{ id = "corpo", tipo = "botao", x = 3.55, y = 5.0, w = 1.9, h = 1, rotulo = "Corpo",
 		icone = "@boneco", acao = "corpo", dica = "Pele, rosto, cabelo, olhos, boca, blusa, calça, calçado" },
 	{ id = "capa", tipo = "botao", x = 5.55, y = 5.0, w = 1.4, h = 1, rotulo = "Capa", icone = "@capa",
 		acao = "view", param = "capa", dica = "Cor, emblema e borda da capa" },
@@ -108,6 +108,13 @@ local function load()
 		for _, b in ipairs(L.DEFAULT_BLOCOS) do
 			if (b.id == "pets" or b.id == "maos") and not tem[b.id] then table.insert(d.blocos, copy(b)) end
 		end
+		-- v6: botoes padrao sem cor propria (ficam na "Cor dos botoes")
+		if (d.g.versao or 1) < 6 then
+			local antigas = { animacoes = "#6A3FA0", pets = "#B26A1E", corpo = "#3B8526", maos = "#1E6FB8" }
+			for _, b in ipairs(d.blocos) do
+				if antigas[b.id] and b.cor == antigas[b.id] then b.cor = nil end
+			end
+		end
 		-- v5: a aba Mais volta a aparecer
 		if (d.g.versao or 1) < 5 then d.g.mais_visivel = true end
 		-- v4: Corpo mostra o boneco e Capa ganha icone de capa
@@ -119,7 +126,7 @@ local function load()
 		storage:set_string(KEY, minetest.serialize(d))
 	end
 end
-L.VERSAO = 5
+L.VERSAO = 6
 load()
 
 function L.blocos() return data.blocos end
