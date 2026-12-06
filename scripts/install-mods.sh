@@ -186,6 +186,17 @@ controls mt-mods/controls 29873
 offhand SFENCE/offhand 31422
 wielded_light bell07/wielded_light 36618
 "
+fix_summer() {
+  # summer (release 38630): virar para a direita andando de re no colchao
+  # inflavel (materassino) faz "(self.v < 0 or -1)", que vira true e derruba
+  # o servidor ("attempt to perform arithmetic on a boolean value"). O certo
+  # e o espelho da esquerda. Idempotente: so troca se ainda estiver errado.
+  if [ -f mods/summer/materassino.lua ] && grep -q '(self\.v < 0 or -1)' mods/summer/materassino.lua; then
+    sed -i 's/(self\.v < 0 or -1)/(self.v < 0 and 1 or -1)/g' mods/summer/materassino.lua
+    echo "== summer: corrigido o colchao inflavel (materassino)"
+  fi
+}
+
 echo "$zips" | while read -r dir pkg rel; do
   [ -z "$dir" ] && continue
   if [ -d "mods/$dir" ]; then
@@ -215,6 +226,8 @@ echo "$zips" | while read -r dir pkg rel; do
   fi
   rm -rf "$tmp"
 done
+
+fix_summer
 
 # Textura "Hand Painted Pack" (drummyfish, 128px, CC0) enviada pelo proprio
 # servidor a todos os jogadores: o Luanti le <usuario>/textures/server com
