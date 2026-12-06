@@ -128,6 +128,7 @@ jobs:
           echo "== Aguardando o servidor"
           sleep 20
           docker compose ps
+          echo "::notice title=Versao do servidor::$(docker compose exec -T luanti dpkg-query -W -f '${Package} ${Version}' minetest-server 2>/dev/null)"
           docker compose logs --tail=60 luanti 2>&1
           if docker compose logs --tail=200 luanti 2>&1 | grep -qiE "ModError|Runtime error|Failed to load and run"; then
             echo "Erro de mod detectado nos logs acima."
