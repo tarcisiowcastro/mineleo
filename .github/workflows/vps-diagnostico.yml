@@ -95,8 +95,6 @@ jobs:
           $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
           echo "::notice title=Disco::$(df -Ph / | awk 'NR==2{print $5" usado, "$4" livres de "$2}')"
           echo "::notice title=Backups::$(ls /root/mineleo-backups/mineleo-*.tar.gz 2>/dev/null | wc -l) arquivos, $(du -sh /root/mineleo-backups 2>/dev/null | cut -f1)"
-          echo "::notice title=Docker::$(docker system df --format '{{.Type}} {{.Size}} (liberavel {{.Reclaimable}})' 2>/dev/null | tr '\n' ';')"
-          echo "::notice title=Maiores pastas em /root::$(du -sh /root/* 2>/dev/null | sort -rh | head -6 | tr '\n' ';' | tr '\t' ' ')"
           cd /root/mineleo
           # Travamento: carga da maquina, CPU/memoria do container, avisos de lag e erros.
           echo "::notice title=Carga da VPS::$(uptime | sed 's/.*load/load/') | CPUs: $(nproc) | $(free -m | awk 'NR==2{print "RAM usada "$3"MB de "$2"MB, livre "$7"MB"}')"
@@ -105,6 +103,9 @@ jobs:
           echo "::notice title=Avisos de lag (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'lag|took|overload|too long|timed out|stuck|queue' | tail -10 | cut -c1-200 | tr '\n' ';')"
           echo "::notice title=Erros (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'error|stack traceback|in function|warning' | grep -v mg_generated_map | tail -10 | cut -c1-220 | tr '\n' ';')"
           echo "::notice title=Montaria (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -i 'montaria' | tail -5 | cut -c1-220 | tr '\n' ';')"
+          # Quedas: o que veio logo antes de cada reinicio (ERROR, traceback).
+          echo "::notice title=Erros fatais (3h)::$(docker compose logs --since=3h luanti 2>&1 | grep -E 'ERROR|traceback|in function|Runtime error|Segmentation|Aborted|terminate|core dumped|Killed|out of memory' | grep -v mg_generated_map | tail -25 | cut -c1-260 | tr '\n' ';')"
+          echo "::notice title=Memoria (kernel)::$(dmesg 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';') $(journalctl -k --since '3 hours ago' 2>/dev/null | grep -iE 'killed process|out of memory' | tail -5 | tr '\n' ';')"
           echo "::notice title=Entradas e saidas (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'joins game|leaves game|timed out' | tail -8 | cut -c1-160 | tr '\n' ';')"
           echo "::notice title=Ultimas linhas do log::$(docker compose logs --tail=20 luanti 2>&1 | cut -c1-200 | tr '\n' ';')"
           EOF
