@@ -219,34 +219,29 @@ done
 # Textura "Hand Painted Pack" (drummyfish, 128px, CC0) enviada pelo proprio
 # servidor a todos os jogadores: o Luanti le <usuario>/textures/server com
 # prioridade sobre as texturas do jogo e dos mods.
-# Ficam com a textura original do jogo (o arquivo do pacote e apagado, mesmo
-# numa pasta ja baixada): character.png (pra nao brigar com as skins do Edit
-# Skin), screenshot.png e a agua do mar e do rio.
-TXP_ORIGINAIS="character.png screenshot.png
-  default_water.png default_water_source_animated.png default_water_flowing_animated.png
-  default_river_water.png default_river_water_source_animated.png default_river_water_flowing_animated.png"
-if [ ! -d "textures/server" ]; then
+# O pacote completo fica em textures/pacote_drummyfish; a pasta
+# textures/server e montada pelo entrypoint.sh a cada inicio, conforme o
+# painel (mineleo.textura liga/desliga, mineleo.textura_agua_original).
+PACK_DIR=textures/pacote_drummyfish
+if [ ! -d "$PACK_DIR" ]; then
   echo "== baixando textura Hand Painted Pack (drummyfish, release 834)"
   tmp=$(mktemp -d)
   if curl -sfL --max-time 300 -o "$tmp/txp.zip" \
       "https://content.luanti.org/packages/drummyfish/drummyfish/releases/834/download/" \
       && unzip -q -o "$tmp/txp.zip" -d "$tmp/x"; then
-    mkdir -p "$tmp/server"
-    find "$tmp/x" -type f -name '*.png' -exec cp {} "$tmp/server/" \;
+    mkdir -p "$tmp/pack"
+    find "$tmp/x" -type f -name '*.png' -exec cp {} "$tmp/pack/" \;
     mkdir -p textures
-    mv "$tmp/server" textures/server
+    mv "$tmp/pack" "$PACK_DIR"
   else
-    echo "!! textura: download falhou"
+    echo "!! textura: download falhou (fica a textures/server que ja existir)"
   fi
   rm -rf "$tmp"
 else
   echo "== textura ja presente"
 fi
-if [ -d "textures/server" ]; then
-  for f in $TXP_ORIGINAIS; do
-    rm -f "textures/server/$f"
-  done
-  echo "== textura: $(ls textures/server | wc -l) arquivos (agua e pele originais)"
+if [ -d "$PACK_DIR" ]; then
+  echo "== textura: pacote com $(ls "$PACK_DIR" | wc -l) arquivos"
 fi
 
 echo

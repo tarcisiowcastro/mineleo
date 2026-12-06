@@ -77,4 +77,29 @@ if [ -f "$CONF" ]; then
   rm -f "$TMP"
 fi
 
+# Textura do servidor: montada a cada inicio a partir do pacote completo,
+# conforme o painel. mineleo.textura = false desliga (todo mundo ve a textura
+# padrao); mineleo.textura_agua_original = false usa a agua do pacote.
+# Pele (character.png) e screenshot sempre originais (Edit Skin).
+conf_val() {
+  grep -E "^[[:space:]]*$1[[:space:]]*=" "$CONF" 2>/dev/null | tail -1 \
+    | sed 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*$//'
+}
+PACK=/luanti/textures/pacote_drummyfish
+SERVER_TX=/luanti/textures/server
+if [ -d "$PACK" ]; then
+  rm -rf "${SERVER_TX:?}"
+  if [ "$(conf_val 'mineleo\.textura')" != "false" ]; then
+    mkdir -p "$SERVER_TX"
+    cp "$PACK"/*.png "$SERVER_TX"/ || true
+    rm -f "$SERVER_TX/character.png" "$SERVER_TX/screenshot.png"
+    if [ "$(conf_val 'mineleo\.textura_agua_original')" != "false" ]; then
+      rm -f "$SERVER_TX"/default_water*.png "$SERVER_TX"/default_river_water*.png
+    fi
+    echo "textura: $(ls "$SERVER_TX" | wc -l) arquivos"
+  else
+    echo "textura do servidor desligada (mineleo.textura = false)"
+  fi
+fi
+
 exec /usr/games/minetestserver --config /luanti/minetest.conf

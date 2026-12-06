@@ -669,6 +669,8 @@ tab({
 	end,
 	rows = {
 		{ t = "text", key = "motd", label = "Mensagem ao entrar", def = "" },
+		{ t = "bool", key = "mineleo.textura", label = "Textura pintada à mão (Hand Painted)", def = true, r = true },
+		{ t = "bool", key = "mineleo.textura_agua_original", label = "Água com a textura original", def = true, r = true },
 		{ t = "num", key = "max_users", label = "Máximo de jogadores", def = 15, min = 1, max = 200, int = true },
 		{ t = "bool", key = "creative_mode", label = "Modo criativo", def = true, r = true },
 		{ t = "bool", key = "enable_damage", label = "Dano ligado (precisa para monstros)", def = true, r = true },

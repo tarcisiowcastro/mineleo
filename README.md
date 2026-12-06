@@ -345,11 +345,13 @@ ainda aceita o Luanti 5.6.1):
 
 - **Textura [Hand Painted Pack (drummyfish)](https://content.luanti.org/packages/drummyfish/drummyfish/)**
   (128px) — o servidor manda para todo mundo que entra, sem instalar nada no
-  celular. O `install-mods.sh` copia os PNG para `textures/server/` (fora o
-  `character.png`, para não brigar com as skins do Edit Skin, e a água do mar
-  e do rio, que fica com a textura original). Na primeira
-  entrada, cada aparelho baixa uns 11 MB uma vez só. Para voltar à textura
-  normal: `rm -rf textures/server` e reiniciar o container.
+  celular. O `install-mods.sh` guarda o pacote completo em
+  `textures/pacote_drummyfish/` e o `entrypoint.sh` monta `textures/server/`
+  a cada início, conforme o painel (aba **Servidor**): `mineleo.textura`
+  liga/desliga a textura e `mineleo.textura_agua_original` escolhe a água do
+  mar e do rio original (padrão) ou a do pacote. O `character.png` fica
+  sempre de fora, para não brigar com as skins do Edit Skin. Na primeira
+  entrada, cada aparelho baixa uns 11 MB uma vez só.
 - **[Simple Streetlights](https://content.luanti.org/packages/mt-mods/simple_streetlights/)**
   (+ **[ilights](https://content.luanti.org/packages/mt-mods/ilights/)** e
   **[Unified Dyes](https://content.luanti.org/packages/mt-mods/unifieddyes/)**,
@@ -489,8 +491,9 @@ start do container) — não precisa editar `world.mt` na mão.
   `mods/agua_regional/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
   `mods/catalogo/`, `mods/terreno_plano/` — mods próprios (versionados no git, ao contrário dos
   demais em `mods/`, que são de terceiros e ignorados).
-- `textures/server/` — textura enviada aos jogadores (baixada pelo
-  `install-mods.sh`, ignorada pelo git).
+- `textures/pacote_drummyfish/` — pacote de textura completo (baixado pelo
+  `install-mods.sh`); `textures/server/` — o que é enviado aos jogadores,
+  montado pelo `entrypoint.sh` (os dois ignorados pelo git).
 - `minetest.example.conf` — modelo de configuração.
 - `kidlauncher/` — app Android que abre direto o cliente e trava o
   aparelho nele (kiosk mode).
