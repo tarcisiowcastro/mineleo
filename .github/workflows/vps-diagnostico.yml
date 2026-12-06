@@ -97,6 +97,8 @@ jobs:
           L2() { tr '\n' ' ' | tr -cd '[:alnum:] _.,:-' | cut -c1-4000; }
           L3() { tr '\n\t' '  ' | tr -cd '[:alnum:] _.,:=(){}/#-' | cut -c1-4000; }
           echo "::notice title=Luvas init::$(cat mods/3d_armor_gloves_redo/init.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
+          echo "::notice title=I3 armadura::$(sed -n '75,135p' mods/i3/src/callbacks.lua 2>&1 | L3)"
+          echo "::notice title=offhand attach::$(grep -nE -B2 -A8 'set_attach' mods/offhand/init.lua 2>&1 | head -40 | L3)"
           echo "::notice title=Quem mexe ao vestir::$(grep -rnE 'register_on_equip|register_on_update|on_equip|set_stack\(.armor' mods --include=*.lua 2>&1 | grep -v '^mods/i3_mineleo' | head -30 | cut -c1-200 | L3)"
           echo "::notice title=set_player_armor::$(sed -n '/^armor.set_player_armor = /,/^end/p' mods/3d_armor/3d_armor/api.lua 2>&1 | head -90 | L3)"
           echo "::notice title=Luva de aco::$(cat mods/3d_armor_gloves_redo/steel_gauntlets.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
