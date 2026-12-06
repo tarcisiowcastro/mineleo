@@ -405,7 +405,9 @@ ainda aceita o Luanti 5.6.1):
 - **Segunda mão** ([Offhand](https://content.luanti.org/packages/SFENCE/offhand/)
   + `controls`) — segure duas coisas: picareta numa mão, tocha na outra. O
   espaço **"Mão 2"** fica no catálogo, do lado da lixeira (arraste a tocha
-  para lá), ou aperte **aux1 (E)** para trocar o item da mão com a mão 2.
+  para lá), ou aperte **Z** (zoom) para trocar o item da mão com a mão 2
+  (`offhand_key = zoom`, forçado pelo `entrypoint.sh`: o E já é correr e o
+  atalho Shift+E do painel).
   Com ferramenta ou mão vazia, o botão direito (no celular: segurar o dedo)
   coloca o item da mão 2. Com
   [Wielded Light](https://content.luanti.org/packages/bell07/wielded_light/),

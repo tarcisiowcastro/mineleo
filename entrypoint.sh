@@ -47,7 +47,8 @@ if [ -f "$CONF" ]; then
           -e '^[[:space:]]*moreblocks\.stairsplus_in_creative_inventory[[:space:]]*=' \
           -e '^[[:space:]]*regional_weather_snow_griefing[[:space:]]*=' \
           -e '^[[:space:]]*climate_api_damage[[:space:]]*=' \
-          -e '^[[:space:]]*clothing_enable_craft[[:space:]]*=' "$CONF" > "$TMP" || true
+          -e '^[[:space:]]*clothing_enable_craft[[:space:]]*=' \
+          -e '^[[:space:]]*offhand_key[[:space:]]*=' "$CONF" > "$TMP" || true
   printf 'enable_damage = true\nonly_peaceful_mobs = false\nenable_pvp = false\n' >> "$TMP"
   # As ~50 formas (degrau, laje, rampa...) de cada bloco do More Blocks
   # lotavam o inventario (200+ paginas no celular). Continuam existindo e
@@ -60,6 +61,8 @@ if [ -f "$CONF" ]; then
   printf 'climate_api_damage = false\n' >> "$TMP"
   # Roupas sem as maquinas de tecer/tingir (pediriam o mod appliances).
   printf 'clothing_enable_craft = false\n' >> "$TMP"
+  # Mao 2 troca no Z (zoom): aux1 (E) e correr e o atalho Shift+E do painel.
+  printf 'offhand_key = zoom\n' >> "$TMP"
   # Configuracoes salvas pelo painel (world/painel.conf) vencem as daqui.
   PAINEL="$WORLD_DIR/painel.conf"
   if [ -f "$PAINEL" ]; then
