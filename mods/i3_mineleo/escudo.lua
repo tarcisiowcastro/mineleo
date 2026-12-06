@@ -11,7 +11,8 @@
 -- Escolha no inventario: vista "maos" (botao Mãos, ou no espaco do escudo).
 -- Ajuste (admin, priv server), se ficar fora do lugar:
 --   /escudo_ajuste <x> <y> <z> [tamanho] [giro] [virar]  escudo na esquerda (virar 180 = desvira)
---   /mao_ajuste <x> <y> <z> [tamanho] [rx] [ry] [rz]   arma/tocha na esquerda
+--   /mao_ajuste <x> <y> <z> [tamanho] [rx] [ry] [rz]   arma na esquerda
+--   /tocha_ajuste <x> <y> <z> [tamanho] [rx] [ry] [rz] tocha 3D (as duas maos)
 -- x, y, z em decimos de bloco a partir do ombro.
 
 local F = minetest.formspec_escape
@@ -26,6 +27,11 @@ end
 local function conf_arma()
 	return num("arma_x", 0), num("arma_y", 6.5), num("arma_z", 1.5), num("arma_tam", 0.3),
 		num("arma_rx", 90), num("arma_ry", 0), num("arma_rz", -45)
+end
+
+local function conf_tocha()
+	return num("tocha_x", 0), num("tocha_y", 4.5), num("tocha_z", 0.5), num("tocha_tam", 7),
+		num("tocha_rx", 180), num("tocha_ry", 0), num("tocha_rz", 0)
 end
 
 ---------------------------------------------------------------------------
@@ -95,8 +101,109 @@ minetest.register_on_mods_loaded(function()
 end)
 
 ---------------------------------------------------------------------------
+-- Tocha 3D animada (com luz) presa na mao
+---------------------------------------------------------------------------
+
+-- Tocha = bloco que da luz e e desenhado com modelo 3D (mesh). Se o desenho
+-- tem animacao (chama), a peca troca de quadro sozinha.
+local QUADROS = { ["default_torch_on_floor_animated.png"] = 16 }
+local tocha_cache = {}
+local function tocha_info(item)
+	if tocha_cache[item] ~= nil then return tocha_cache[item] or nil end
+	local def = minetest.registered_nodes[item]
+	local info = false
+	if def and (def.light_source or 0) > 0 and def.drawtype == "mesh" and def.mesh and def.tiles then
+		local t = def.tiles[1]
+		local nome = type(t) == "table" and t.name or t
+		if type(nome) == "string" and nome ~= "" then
+			local frames = 1
+			if type(t) == "table" and t.animation and t.animation.type == "vertical_frames" then
+				frames = QUADROS[nome] or (nome:find("_animated%.png$") and 16) or 1
+			end
+			local quadro = type(t) == "table" and t.animation and t.animation.length or 1
+			info = { mesh = def.mesh, tex = nome, frames = frames, passo = quadro / math.max(1, frames) }
+		end
+	end
+	tocha_cache[item] = info
+	return info or nil
+end
+i3_mineleo.tocha_info = tocha_info
+
+local animadas = {} -- objeto -> { info, quadro }
+
+local function luz(o, item)
+	local wl = rawget(_G, "wielded_light")
+	if wl and wl.track_item_entity then pcall(wl.track_item_entity, o, "i3m_tocha", item) end
+end
+
+-- Poe a tocha (ou outro item) numa peca ja presa ao braco.
+local function vestir_peca(o, item)
+	local info = tocha_info(item)
+	if info then
+		local _, _, _, tam = conf_tocha()
+		o:set_properties({ visual = "mesh", mesh = info.mesh, wield_item = "",
+			textures = { info.frames > 1 and (info.tex .. "^[verticalframe:" .. info.frames .. ":0") or info.tex },
+			visual_size = { x = tam, y = tam, z = tam }, glow = 14 })
+		animadas[o] = info.frames > 1 and { info = info, q = 0, t = 0 } or nil
+		luz(o, item)
+	else
+		o:set_properties({ visual = "wielditem", wield_item = item, textures = {}, glow = 0 })
+		animadas[o] = nil
+	end
+	return info ~= nil
+end
+
+minetest.register_globalstep(function(dtime)
+	for o, a in pairs(animadas) do
+		if not o:get_pos() then
+			animadas[o] = nil
+		else
+			a.t = a.t + dtime
+			if a.t >= a.info.passo then
+				a.t = 0
+				a.q = (a.q + 1) % a.info.frames
+				o:set_properties({ textures = { a.info.tex .. "^[verticalframe:" .. a.info.frames .. ":" .. a.q } })
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
 -- Mao direita (wieldview do 3D Armor)
 ---------------------------------------------------------------------------
+
+minetest.register_entity("i3_mineleo:tocha_dir", {
+	initial_properties = {
+		visual = "wielditem", wield_item = "", physical = false, pointable = false, static_save = false,
+		collisionbox = { 0, 0, 0, 0, 0, 0 }, selectionbox = { 0, 0, 0, 0, 0, 0 },
+	},
+	on_step = function(self)
+		if not self.object:get_attach() then self.object:remove() end
+	end,
+})
+
+local direita = {} -- nome -> { obj, item }
+
+local function tocha_direita(player, item)
+	local name = player:get_player_name()
+	local d = direita[name]
+	if not item then
+		if d and d.obj:get_pos() then d.obj:remove() end
+		direita[name] = nil
+		return
+	end
+	if d and d.obj:get_pos() and d.item == item then return end
+	if not (d and d.obj:get_pos()) then
+		local o = minetest.add_entity(player:get_pos(), "i3_mineleo:tocha_dir")
+		if not o then return end
+		d = { obj = o }
+		direita[name] = d
+	end
+	d.item = item
+	vestir_peca(d.obj, item)
+	local x, y, z, _, rx, ry, rz = conf_tocha()
+	d.obj:set_attach(player, "Arm_Right", { x = -x, y = y, z = z }, { x = rx, y = -ry, z = -rz })
+end
 
 local function item_direita(player)
 	local esc = maos(player).dir
@@ -127,6 +234,13 @@ minetest.register_on_mods_loaded(function()
 		local name = player:get_player_name()
 		local item = item_direita(player)
 		if player:get_meta():get_int("show_wielded_item") == 2 then item = "" end
+		-- tocha: modelo 3D animado com luz no lugar do desenho achatado
+		if item ~= "" and tocha_info(item) then
+			tocha_direita(player, item)
+			item = ""
+		else
+			tocha_direita(player, nil)
+		end
 		if self.wielded_item[name] == item then return end
 		self.wielded_item[name] = item
 		local t = armor.textures and armor.textures[name]
@@ -188,12 +302,18 @@ local function atualizar(player)
 	end
 	if escudo then
 		local x, y, z, tam, giro, virar = conf_escudo()
-		o:set_properties({ wield_item = item, visual_size = { x = tam, y = tam, z = tam } })
+		vestir_peca(o, item)
+		o:set_properties({ visual_size = { x = tam, y = tam, z = tam } })
 		o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = 0, y = giro, z = virar })
 	else
-		local x, y, z, tam, rx, ry, rz = conf_arma()
-		o:set_properties({ wield_item = item, visual_size = { x = tam, y = tam, z = tam } })
-		o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = rx, y = ry, z = rz })
+		if vestir_peca(o, item) then
+			local x, y, z, _, rx, ry, rz = conf_tocha()
+			o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = rx, y = ry, z = rz })
+		else
+			local x, y, z, tam, rx, ry, rz = conf_arma()
+			o:set_properties({ visual_size = { x = tam, y = tam, z = tam } })
+			o:set_attach(player, "Arm_Left", { x = x, y = y, z = z }, { x = rx, y = ry, z = rz })
+		end
 	end
 end
 i3_mineleo.atualizar_escudo = atualizar
@@ -241,6 +361,9 @@ end)
 minetest.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
 	tirar(name)
+	local d = direita[name]
+	if d and d.obj:get_pos() then d.obj:remove() end
+	direita[name] = nil
 	cache[name] = nil
 end)
 
@@ -267,6 +390,24 @@ minetest.register_chatcommand("escudo_ajuste", {
 	privs = { server = true },
 	func = ajuste("esc3_", { "x", "y", "z", "tam", "giro", "virar" },
 		"/escudo_ajuste <x> <y> <z> [tamanho] [giro] [virar]", conf_escudo),
+})
+
+minetest.register_chatcommand("tocha_ajuste", {
+	params = "<x> <y> <z> [tamanho] [rx] [ry] [rz]",
+	description = "Ajusta onde a tocha 3D fica na mão (décimos de bloco, graus)",
+	privs = { server = true },
+	func = function(name, param)
+		local f = ajuste("tocha_", { "x", "y", "z", "tam", "rx", "ry", "rz" },
+			"/tocha_ajuste <x> <y> <z> [tamanho] [rx] [ry] [rz]", conf_tocha)
+		local ok, msg = f(name, param)
+		if ok then
+			for _, pl in ipairs(minetest.get_connected_players()) do
+				tocha_direita(pl, nil)
+				atualizar_direita(pl)
+			end
+		end
+		return ok, msg
+	end,
 })
 
 minetest.register_chatcommand("mao_ajuste", {
