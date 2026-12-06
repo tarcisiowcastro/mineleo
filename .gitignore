@@ -39,6 +39,11 @@ mods/*
 !mods/tamanho_jogador/**
 !mods/noite_perigosa
 !mods/noite_perigosa/**
+!mods/catalogo
+!mods/catalogo/**
+!mods/terreno_plano
+!mods/terreno_plano/**
+textures/
 *.log
 .idea/
 .vscode/

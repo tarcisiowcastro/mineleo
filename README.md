@@ -56,7 +56,26 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   `teleport`...) de qualquer jogador. Exige a priv `privs`, que só quem estiver
   configurado como admin (ver seção "Administração") tem por padrão.
 - **[Unified Inventory](https://content.luanti.org/packages/RealBadAngel/unified_inventory/)** —
-  substitui o inventário criativo padrão por um com busca por nome.
+  substitui o inventário criativo padrão por um com busca por nome. A tela
+  que abre primeiro é o **Catálogo** (`mods/catalogo`, ver abaixo).
+- **`catalogo`** (mod próprio) — inventário criativo feito para o celular.
+  É a primeira tela ao abrir o inventário (o ícone de "todos" no começo da
+  barra de baixo volta para ele):
+  - à direita, **categorias com nome em português** (Recentes, Construção,
+    Cores, Natureza, Plantas, Móveis, Portas/janelas, Luzes, Casas, Castelo,
+    Verão, Jogos, Veículos, Bichos, Ferramentas, Comida, Outros, Todos). Cada
+    uma cabe em 1 a 18 páginas, em vez das 200+ páginas de antes;
+  - à esquerda, **32 itens por página com botões grandes** e setas para
+    trocar de página;
+  - **toque no item** para pegar. O botão do topo alterna entre "Pegar:
+    pilha", "Pegar: 1" e "Ver receita". Sem modo criativo, tocar abre a
+    receita;
+  - **busca** em português ou inglês, sem precisar de acento (`tijolo`,
+    `cama`, `carro`, `lampada`, `guarda-sol`...);
+  - **Recentes** guarda os 32 últimos itens pegos por cada jogador;
+  - lixeira ao lado do inventário.
+  No celular (tela "lite" do Unified Inventory) as categorias viram uma lista
+  suspensa. Ao iniciar, o log mostra `[catalogo] N itens; por categoria: ...`.
 - **`mob_spawn_panel`** (mod próprio deste repo, não é de terceiros) — painel
   in-game (`/bichos` pros 18 animais da Animalia, `/monstros` pros monstros
   do Mobs Monster + dragões do Dmobs), invocando na frente do jogador. Exige
@@ -87,7 +106,8 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   segundo; não dispara dentro de veículos) ou `/painel` abre uma janela com abas
   que aciona todos os mods próprios sem digitar comando:
   - **Construção**: trilhos, cavar túnel, ladeira, replicar bloco da mão,
-    desfazer (campos de quantidade, altura e largura).
+    **aplainar aqui**, desfazer (campos de quantidade, altura, largura e
+    raio do aplainar).
   - **Água**: alcance do escoamento (1 a 8 ou padrão, rio/mar, seleção do
     WorldEdit ou raio), ver alcance local, contar/remover/parar a remoção de
     água (mar, rio ou ambos; área, raio, altura mínima e máxima).
@@ -245,9 +265,27 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
 
 - **[More Blocks](https://content.luanti.org/packages/Calinou/moreblocks/)** —
   blocos novos e serra circular, que corta blocos em rampas e degraus.
+  O `entrypoint.sh` força `moreblocks.stairsplus_in_creative_inventory = false`:
+  as ~50 formas de cada bloco (degrau, laje, microbloco...) **saem do
+  inventário** (de 8069 para 2772 itens) e continuam existindo na **Serra
+  Circular** (põe o bloco nela e escolhe a forma).
 - **`/ladeira <quantidade> [largura]`** (no `trilho_cmd`, mod próprio deste
   repo) — constrói uma rampa com o bloco da mão, subindo na direção do olhar,
   sem sobrescrever o que já existe. Exige a priv `server`; `/desfazer` reverte.
+- **`/aplainar <raio> [altura]`** (no `trilho_cmd`) — deixa plano um quadrado
+  em volta de você (raio 1 a 40, ou seja, até 81×81), na altura do bloco em
+  que você está pisando. Também há o botão **"Aplainar aqui"** na aba
+  Construção do painel. Exige a priv `server`.
+  - Acima do seu pé, tira só terreno natural (terra, pedra, areia, árvore,
+    folha, flor, neve, água) até `altura` blocos para cima (padrão 40,
+    máximo 80).
+  - Abaixo, tapa buracos até 24 blocos para baixo: a camada de cima com o
+    mesmo chão em que você pisa (ou grama), depois 3 de terra e o resto de
+    pedra.
+  - **Nunca corta construção**: uma coluna com qualquer bloco que não seja
+    natural (casa, baú, trilho, placa), protegida (`areas`) ou dentro da
+    área de uma casa da garrafa do tesouro fica do jeito que estava.
+  - `/desfazer` volta as 3 últimas aplainadas, bloco por bloco.
 - **[Ambience](https://content.luanti.org/packages/TenPlus1/ambience/)** — sons
   de ambiente.
 - **[Awards](https://content.luanti.org/packages/rubenwardy/awards/)** —
@@ -264,10 +302,60 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
 - **Mods de castelo** (`castle_masonry`, `castle_gates`, `castle_lighting`,
   `castle_shields`, `castle_storage`) — blocos e decoração medieval.
 
+Pedidos da Aline (todos baixados por zip de uma release fixa do ContentDB, que
+ainda aceita o Luanti 5.6.1):
+
+- **Textura [Hand Painted Pack (drummyfish)](https://content.luanti.org/packages/drummyfish/drummyfish/)**
+  (128px) — o servidor manda para todo mundo que entra, sem instalar nada no
+  celular. O `install-mods.sh` copia os PNG para `textures/server/` (fora o
+  `character.png`, para não brigar com as skins do Edit Skin). Na primeira
+  entrada, cada aparelho baixa uns 11 MB uma vez só. Para voltar à textura
+  normal: `rm -rf textures/server` e reiniciar o container.
+- **[Simple Streetlights](https://content.luanti.org/packages/mt-mods/simple_streetlights/)**
+  (+ **[ilights](https://content.luanti.org/packages/mt-mods/ilights/)** e
+  **[Unified Dyes](https://content.luanti.org/packages/mt-mods/unifieddyes/)**,
+  fixado numa versão que ainda aceita 5.5+) — postes de rua.
+- **[Over Door Windows](https://content.luanti.org/packages/TumeniNodes/over_door_windows/)**
+  (`odw`, `lsw`, `dsw`) — janelinhas em cima da porta e janelas de lado.
+- **[Lanterns](https://content.luanti.org/packages/gergelypolonkai/lanterns/)** — lanternas.
+- **[Summer](https://content.luanti.org/packages/ulla/summer/)** — praia:
+  guarda-sol, barquinhos e canoas, vidro colorido, pedras.
+- **[MT Expansion](https://content.luanti.org/packages/GamingAssociation39/mt_expansion/)** —
+  blocos e decoração a mais.
+- **[Colored Concrete](https://content.luanti.org/packages/Niklp/colored_concrete/)** — concreto colorido.
+- **[X Clay](https://content.luanti.org/packages/SaKeL/x_clay/)** — argila colorida.
+- **[Herbs](https://content.luanti.org/packages/Clyde/herbs/)** — ervas e flores.
+- **[Bench n Stuff](https://content.luanti.org/packages/TumeniNodes/bench_n_stuff/)** — bancos.
+- **[My Boardgames](https://content.luanti.org/packages/Don/myboardgames/)** —
+  xadrez, damas, Uno, ligue 4, gomoku, ludo (pachisi), cobras e escadas,
+  labirintos e outros jogos de tabuleiro (17 mods `my*`). Entrou no lugar do
+  [NodeCore Chess](https://content.luanti.org/packages/Kimapr/nc_chess/), que
+  só funciona no jogo NodeCore, não no Minetest Game.
+- **`terreno_plano`** (mod próprio) — o terreno **que ainda vai ser gerado**
+  fica com grandes planícies, morros mais baixos e montanhas raras e mais
+  baixas (só no mapgen v7, o padrão; em outro mapgen não faz nada e avisa no
+  log). Rios, lagos, mar e cavernas continuam. Medido numa região montanhosa
+  de 1280×1280 blocos: lugar plano de 9×9 para construir passou de 49% para
+  75% da terra, terreno acima de 80 blocos de 4,2% para 0,1%, ponto mais alto
+  de 233 para 115.
+  - **O que já foi gerado não muda.** Para achar o terreno novo é preciso ir
+    para longe do que já foi explorado; perto de onde vocês já estão, use o
+    `/aplainar`.
+  - Na divisa entre o mapa velho e o novo pode aparecer um degrau ou paredão.
+  - Os valores ficam gravados no `map_meta.txt` do mundo, então só tirar o
+    mod não desfaz. Para voltar ao padrão do Luanti, ponha
+    `terreno_plano.ativo = false` no `minetest.conf` e reinicie.
+
+⚠️ **Não instalado**: o
+[Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)
+foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
+
 ⚠️ **Não instalado**: o [I3](https://content.luanti.org/packages/mt-mods/i3/)
 desativa o `unified_inventory`, do qual `ajustes_inventario` depende, e exige
-Luanti 5.10+. `castle_tapestries` também ficou de fora porque depende do
-`unifieddyes`, que exige 5.10+.
+Luanti 5.10+. `castle_tapestries` ficou de fora porque depende do
+`unifieddyes`, cuja versão mais nova exige 5.10+. Agora o `unifieddyes` está
+fixado numa versão que aceita 5.5+, então dá para tentar instalar o
+`castle_tapestries` (não testado).
 
 ⚠️ **Não instalado**: o mod `mg` (mapgen experimental do Nore) tem aviso do
 próprio autor pra não usar em mundo já existente — como o nosso já tem muita
@@ -289,8 +377,11 @@ start do container) — não precisa editar `world.mt` na mão.
 - `entrypoint.sh` — ativa os mods instalados no `world.mt` e sobe o `minetestserver`.
 - `scripts/install-mods.sh` — clona/atualiza os mods de terceiros em `mods/`.
 - `mods/mob_spawn_panel/`, `mods/tree_thinner/`, `mods/river_flow/`,
-  `mods/agua_regional/`, `mods/painel_mineleo/`, `mods/turbo_fly/` — mods próprios (versionados no git, ao contrário dos
+  `mods/agua_regional/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
+  `mods/catalogo/`, `mods/terreno_plano/` — mods próprios (versionados no git, ao contrário dos
   demais em `mods/`, que são de terceiros e ignorados).
+- `textures/server/` — textura enviada aos jogadores (baixada pelo
+  `install-mods.sh`, ignorada pelo git).
 - `minetest.example.conf` — modelo de configuração.
 - `kidlauncher/` — app Android que abre direto o cliente e trava o
   aparelho nele (kiosk mode).

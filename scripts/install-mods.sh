@@ -146,5 +146,83 @@ if [ ! -d "mods/christmastree" ]; then
   rm -f /tmp/christmastree.zip
 fi
 
+# Fixados numa release do ContentDB (zip), todos conferidos para rodar no
+# Luanti 5.6.1. Formato: "pasta autor/pacote id_da_release". So baixa se
+# mods/<pasta> ainda nao existe (nao atualiza sozinho: pra trocar de versao,
+# apague a pasta e mude o id aqui).
+# - unifieddyes: fixado na release 35001, a ultima que aceita Luanti 5.5+
+#   (as seguintes exigem 5.10). E dependencia do ilights.
+# - ilights: dependencia do simple_streetlights.
+# - x_clay: o zip vem sem pasta propria (arquivos direto na raiz).
+# - myboardgames: modpack com 17 jogos (xadrez, damas, uno...). Substitui o
+#   NodeCore Chess, que so roda no jogo NodeCore.
+zips="
+unifieddyes mt-mods/unifieddyes 35001
+ilights mt-mods/ilights 38401
+simple_streetlights mt-mods/simple_streetlights 38360
+over_door_windows TumeniNodes/over_door_windows 38417
+lanterns gergelypolonkai/lanterns 33978
+summer ulla/summer 38630
+mt_expansion GamingAssociation39/mt_expansion 26193
+colored_concrete Niklp/colored_concrete 19098
+x_clay SaKeL/x_clay 39553
+herbs Clyde/herbs 23134
+bench_n_stuff TumeniNodes/bench_n_stuff 38289
+myboardgames Don/myboardgames 33925
+"
+echo "$zips" | while read -r dir pkg rel; do
+  [ -z "$dir" ] && continue
+  if [ -d "mods/$dir" ]; then
+    echo "== $dir ja presente (release fixa, nao atualiza sozinho)"
+    continue
+  fi
+  echo "== baixando $dir ($pkg, release $rel)"
+  tmp=$(mktemp -d)
+  if ! curl -sfL --max-time 300 -o "$tmp/pkg.zip" \
+      "https://content.luanti.org/packages/$pkg/releases/$rel/download/"; then
+    echo "!! $dir: download falhou"
+    rm -rf "$tmp"
+    continue
+  fi
+  mkdir "$tmp/x"
+  if ! unzip -q -o "$tmp/pkg.zip" -d "$tmp/x"; then
+    echo "!! $dir: zip invalido"
+    rm -rf "$tmp"
+    continue
+  fi
+  # Zip com uma unica pasta na raiz: essa pasta vira o mod. Senao (x_clay),
+  # os arquivos soltos vao para mods/<pasta>.
+  if [ "$(ls -A "$tmp/x" | wc -l)" -eq 1 ] && [ -d "$tmp/x/$(ls -A "$tmp/x")" ]; then
+    mv "$tmp/x/$(ls -A "$tmp/x")" "mods/$dir"
+  else
+    mv "$tmp/x" "mods/$dir"
+  fi
+  rm -rf "$tmp"
+done
+
+# Textura "Hand Painted Pack" (drummyfish, 128px, CC0) enviada pelo proprio
+# servidor a todos os jogadores: o Luanti le <usuario>/textures/server com
+# prioridade sobre as texturas do jogo e dos mods. Fica fora o character.png
+# (pra nao brigar com as skins do Edit Skin) e o screenshot.png.
+if [ ! -d "textures/server" ]; then
+  echo "== baixando textura Hand Painted Pack (drummyfish, release 834)"
+  tmp=$(mktemp -d)
+  if curl -sfL --max-time 300 -o "$tmp/txp.zip" \
+      "https://content.luanti.org/packages/drummyfish/drummyfish/releases/834/download/" \
+      && unzip -q -o "$tmp/txp.zip" -d "$tmp/x"; then
+    mkdir -p "$tmp/server"
+    find "$tmp/x" -type f -name '*.png' ! -name character.png ! -name screenshot.png \
+      -exec cp {} "$tmp/server/" \;
+    mkdir -p textures
+    mv "$tmp/server" textures/server
+    echo "== textura: $(ls textures/server | wc -l) arquivos"
+  else
+    echo "!! textura: download falhou"
+  fi
+  rm -rf "$tmp"
+else
+  echo "== textura ja presente"
+fi
+
 echo
 echo "Mods prontos em ./mods. Rode 'docker compose up -d --build' para aplicar."

@@ -48,6 +48,21 @@ local function overlaps(a1, a2, b1, b2)
 		and a1.z <= b2.z and a2.z >= b1.z
 end
 
+-- Para outros mods (ex.: /aplainar do trilho_cmd): caixas {p1, p2} das casas
+-- registradas (com a distancia de seguranca) que encostam na area dada.
+garrafa_tesouro = rawget(_G, "garrafa_tesouro") or {}
+function garrafa_tesouro.casas_na_area(p1, p2)
+	local out = {}
+	for _, house in pairs(houses) do
+		if house.start and house.size then
+			local h1, h2 = house_bounds(house.start, house.size, house.rotation)
+			h1, h2 = vector.subtract(h1, HOUSE_GAP), vector.add(h2, HOUSE_GAP)
+			if overlaps(p1, p2, h1, h2) then out[#out + 1] = { h1, h2 } end
+		end
+	end
+	return out
+end
+
 local function house_collision(start, size, rotation, ignored_id)
 	local p1, p2 = house_bounds(start, size, rotation)
 	p1 = vector.subtract(p1, HOUSE_GAP)

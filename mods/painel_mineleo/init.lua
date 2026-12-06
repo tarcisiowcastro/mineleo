@@ -31,7 +31,7 @@ local function get_state(name)
 	if not s then
 		s = {
 			tab = 1, status = "",
-			qtd = "10", altura = "2", largura = "1",
+			qtd = "10", altura = "2", largura = "1", ap_raio = "15",
 			alcance = 8, tipo = 1, area = 2, raio = "16",
 			l_tipo = 1, l_area = 2, l_raio = "64", ymin = "", ymax = "", nivel = "",
 			item_qtd = "1",
@@ -97,11 +97,12 @@ pages[1] = function(s)
 		button(8.5, 3.0, 3.6, "b_ladeira", "Ladeira (bloco da mão)"),
 		button(0.5, 4.0, 3.6, "b_replicar", "Replicar bloco da mão"),
 		button(4.5, 4.0, 3.6, "b_desfazer", "Desfazer última ação"),
-		label(0.5, 5.4, "Trilhos: usa a Quantidade."),
-		label(0.5, 5.9, "Cavar túnel: usa Quantidade e Altura."),
-		label(0.5, 6.4, "Ladeira: usa Quantidade e Largura, com o bloco que está na sua mão."),
-		label(0.5, 6.9, "Replicar: repete o bloco da sua mão em linha reta, substituindo o caminho."),
-		label(0.5, 7.4, "Desfazer: volta a última dessas ações (até 20)."),
+		field(0.5, 5.3, 3.6, "ap_raio", "Raio do aplainar (1 a 40)", s.ap_raio),
+		button(4.5, 5.3, 3.6, "b_aplainar", "Aplainar aqui"),
+		label(0.5, 6.5, "Trilhos: Quantidade. Cavar túnel: Quantidade e Altura."),
+		label(0.5, 6.95, "Ladeira: Quantidade e Largura, com o bloco da mão. Replicar: repete o bloco da mão."),
+		label(0.5, 7.4, "Aplainar: deixa plano em volta de você, na altura do chão em que você pisa;"),
+		label(0.5, 7.85, "não mexe em construções nem casas. Desfazer volta a última ação (até 20)."),
 	})
 end
 
@@ -221,6 +222,7 @@ actions.b_cavar = function(n, s) return run(n, "cavar", s.qtd .. " " .. s.altura
 actions.b_ladeira = function(n, s) return run(n, "ladeira", s.qtd .. " " .. s.largura) end
 actions.b_replicar = function(n, s) return run(n, "replicar", s.qtd) end
 actions.b_desfazer = function(n) return run(n, "desfazer", "") end
+actions.b_aplainar = function(n, s) return run(n, "aplainar", tostring(int_or(s.ap_raio, 15))) end
 
 actions.b_alcance = function(n, s)
 	local area = s.area == 1 and "sel" or tostring(int_or(s.raio, 16))
@@ -303,7 +305,7 @@ local function give_item(name, s, index)
 	return true, ("Você recebeu %d x %s."):format(qtd, it[2])
 end
 
-local TEXT_FIELDS = { "qtd", "altura", "largura", "raio", "l_raio", "ymin", "ymax", "nivel", "item_qtd" }
+local TEXT_FIELDS = { "qtd", "altura", "largura", "ap_raio", "raio", "l_raio", "ymin", "ymax", "nivel", "item_qtd" }
 local DROPDOWNS = {
 	alcance = #ALCANCE_LABELS, tipo = #TIPO_LABELS, area = #AREA_LABELS, l_area = #AREA_LABELS,
 	l_tipo = #L_TIPO_LABELS,
