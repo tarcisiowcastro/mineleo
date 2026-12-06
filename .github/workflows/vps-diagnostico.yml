@@ -125,6 +125,7 @@ jobs:
           echo "::notice title=Pacotes no container::$($X sh -c "dpkg-query -W -f '\${Package} \${Version};' | tr ';' '\n' | grep -iE 'minetest|luanti|game'" 2>&1 | tr '\n' ';')"
           echo "::notice title=Jogos instalados::$($X sh -c 'for d in /usr/share/games/minetest/games /usr/share/minetest/games /usr/share/luanti/games /root/.minetest/games /luanti/world/game; do [ -d \$d ] && echo \"\$d: \$(ls \$d | tr \"\n\" \" \")\"; done' 2>&1 | tr '\n' ';')"
           echo "::notice title=world.mt (sem load_mod)::$(grep -v '^load_mod_' world/world.mt | tr '\n' ';')"
+          echo "::notice title=Inicio do servidor::$(docker compose logs luanti 2>&1 | grep -iE 'jogo base|servidor:|Server for gameid|listening|could not be found|AVISO' | tail -6 | cut -c1-200 | tr '\n' ';') | backups: $(ls -1t /root/mineleo-backups 2>/dev/null | head -3 | tr '\n' ' ')"
           echo "::notice title=Versao do jogo base::$($X sh -c 'for f in /usr/share/games/minetest/games/*/game.conf /usr/share/luanti/games/*/game.conf; do [ -f \$f ] && echo \"\$f: \$(grep -E \"^(title|name|min_minetest_version)\" \$f | tr \"\n\" \" \")\"; done' 2>&1 | tr '\n' ';')"
           echo "::notice title=Clientes (versoes, 24h)::$(docker compose logs --since=24h luanti 2>&1 | grep -oE 'joins game.*|protocol version [0-9]+|version [0-9]+\.[0-9]+\.[0-9]+' | sort | uniq -c | sort -rn | head -8 | tr '\n' ';')"
           EOF
