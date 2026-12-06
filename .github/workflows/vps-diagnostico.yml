@@ -82,6 +82,23 @@ jobs:
           ls -lht /root/mineleo-backups 2>/dev/null
           EOF
 
+      - name: Espaco em disco (anotacao)
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          # Sai como anotacao no resumo do run (visivel sem abrir o log).
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
+          echo "::notice title=Disco::$(df -Ph / | awk 'NR==2{print $5" usado, "$4" livres de "$2}')"
+          echo "::notice title=Backups::$(ls /root/mineleo-backups/mineleo-*.tar.gz 2>/dev/null | wc -l) arquivos, $(du -sh /root/mineleo-backups 2>/dev/null | cut -f1)"
+          echo "::notice title=Docker::$(docker system df --format '{{.Type}} {{.Size}} (liberavel {{.Reclaimable}})' 2>/dev/null | tr '\n' ';')"
+          echo "::notice title=Maiores pastas em /root::$(du -sh /root/* 2>/dev/null | sort -rh | head -6 | tr '\n' ';' | tr '\t' ' ')"
+          EOF
+
       - name: Coletar diagnostico
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
