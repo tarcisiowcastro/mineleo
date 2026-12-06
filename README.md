@@ -360,7 +360,19 @@ ainda aceita o Luanti 5.6.1):
   Comandos: `/weather` mostra o clima onde você está; com a priv `weather`,
   `/set_weather <clima> on|off|auto` liga, desliga ou volta ao automático
   (ex.: `/set_weather regional_weather:snow_heavy on`) e `/set_heat`
-  muda a temperatura.
+  muda a temperatura. O clima **não tira vida** (`climate_api_damage =
+  false`, forçado pelo `entrypoint.sh`; sem isso granizo e tempestade de
+  areia machucavam).
+- **`vida_comida`** (mod próprio) —
+  - **A vida volta sozinha**: depois de 6 segundos sem levar dano, cura 1
+    (meio coração) a cada 3 segundos até encher.
+  - **Toque para usar**: no celular, um toque rápido apontando para o chão é
+    "colocar", então comida, livros, enxadas etc. só funcionavam segurando o
+    dedo. Agora o toque usa o item (comer, abrir, arar). Baú, porta,
+    fornalha e outros blocos com ação continuam abrindo primeiro; segurando
+    Agachar, volta o comportamento antigo (ex.: colocar uma maçã no chão).
+  - Configurações: `mineleo.regen`, `mineleo.regen_intervalo`,
+    `mineleo.regen_quantidade`, `mineleo.regen_espera`, `mineleo.toque_usa`.
 
 ⚠️ **Não instalado**: o
 [Luxury Decor](https://content.luanti.org/packages/Andrey01/luxury_decor/)

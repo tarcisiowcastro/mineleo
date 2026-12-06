@@ -43,6 +43,8 @@ mods/*
 !mods/catalogo/**
 !mods/terreno_plano
 !mods/terreno_plano/**
+!mods/vida_comida
+!mods/vida_comida/**
 textures/
 *.log
 .idea/
