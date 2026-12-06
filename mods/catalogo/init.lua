@@ -395,20 +395,49 @@ local function first_line(s)
 	return (s or ""):match("^[^\n]*")
 end
 
+-- Corta um texto em n letras sem quebrar acentos (UTF-8).
+local function cut(text, n)
+	local out, count = {}, 0
+	for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		count = count + 1
+		if count > n then
+			return table.concat(out) .. "..."
+		end
+		out[count] = ch
+	end
+	return text
+end
+
+-- Itens grandes para tocar com o dedo no celular: cada quadro tem 1,9 de
+-- lado (o inventario normal usa 0,75). Na tela cheia cabem 5 x 4 = 20.
+local ITEM_SPC = 2.0
+local ITEM_BTN = 1.9
+-- Botoes de categoria e do cabecalho
+local CAT_H = 0.95
+local CAT_SPC = 1.05
+local HEAD_H = 0.95
+
 local function layout(style)
-	local img = ui.imgscale or 1.25
+	local lite = style.is_lite_mode
+	local slot = ui.imgscale or 1.25
 	local L = {
 		left_x = style.std_inv_x,
-		head_y = style.is_lite_mode and 0.15 or 0.25,
-		grid_y = style.is_lite_mode and 0.95 or 1.1,
-		cols = 8,
-		spc_x = img,
-		spc_y = 1.15,
-		btn = 1.1,
+		head_y = lite and 0.15 or 0.25,
+		grid_y = lite and 1.3 or 1.4,
 		right_x = style.page_x - 0.1,
+		slot = slot,
 	}
-	L.rows = math.max(1, math.floor((style.std_inv_y - L.grid_y + 0.05) / L.spc_y))
+	-- A barra rapida (8 espacos do inventario) fica embaixo da grade, acima
+	-- dos botoes de abas quando eles ficam embaixo (tela cheia).
+	local bottom = style.formh - 0.2
+	if style.main_button_x < style.page_x then
+		bottom = style.main_button_y - 0.15
+	end
+	L.hotbar_y = bottom - slot
+	L.cols = math.max(1, math.floor((L.right_x - 0.15 - L.left_x + 0.1) / ITEM_SPC))
+	L.rows = math.max(1, math.floor((L.hotbar_y - 0.15 - L.grid_y + 0.1) / ITEM_SPC))
 	L.per_page = L.cols * L.rows
+	L.grid_w = L.cols * ITEM_SPC - 0.1
 	L.right_w = style.formw - L.right_x - 0.25
 	return L
 end
@@ -423,32 +452,34 @@ local function get_formspec(player, style)
 	local pages = math.max(1, math.ceil(#list / L.per_page))
 	s.page = math.max(1, math.min(s.page, pages))
 
-	local fs = { style.standard_inv_bg }
+	-- Sem o inventario 8x4 do Unified Inventory (draw_inventory = false):
+	-- o espaco vai para itens maiores. listcolors transparente e o mesmo que
+	-- o Unified Inventory usa, para aparecer o fundo dos espacos.
+	local fs = { "listcolors[#00000000;#00000000]" }
 	local function add(str) fs[#fs + 1] = str end
 
-	-- Cabecalho: titulo, modo e paginas
+	-- Cabecalho: titulo e pagina a esquerda; modo, anterior e proxima a direita
 	local hx, hy = L.left_x, L.head_y
-	local grid_w = L.cols * L.spc_x
-	add(("label[%f,%f;%s]"):format(hx, hy + 0.38, F(title .. " (" .. #list .. ")")))
-	add(("button[%f,%f;2.1,0.75;catalogo_modo;%s]"):format(
-		hx + grid_w - 5.75, hy, F(MODE_LABEL[s.mode])))
-	add(("image_button[%f,%f;1.1,0.75;ui_left_icon.png;catalogo_prev;]"):format(
-		hx + grid_w - 3.5, hy))
-	add(("label[%f,%f;%s]"):format(hx + grid_w - 2.25, hy + 0.38, F(s.page .. "/" .. pages)))
-	add(("image_button[%f,%f;1.1,0.75;ui_right_icon.png;catalogo_next;]"):format(
-		hx + grid_w - 1.15, hy))
+	local gx_end = hx + L.grid_w
+	add(("label[%f,%f;%s]"):format(hx, hy + 0.2, F(cut(title, 18) .. " (" .. #list .. ")")))
+	add(("label[%f,%f;%s]"):format(hx, hy + 0.72, F("Página " .. s.page .. " de " .. pages)))
+	add(("button[%f,%f;2.3,%f;catalogo_modo;%s]"):format(
+		gx_end - 5.6, hy, HEAD_H, F(MODE_LABEL[s.mode])))
+	add(("image_button[%f,%f;1.5,%f;ui_left_icon.png;catalogo_prev;]"):format(
+		gx_end - 3.15, hy, HEAD_H))
+	add(("image_button[%f,%f;1.5,%f;ui_right_icon.png;catalogo_next;]"):format(
+		gx_end - 1.5, hy, HEAD_H))
 	add("tooltip[catalogo_prev;Página anterior]tooltip[catalogo_next;Próxima página]")
 
 	-- Grade de itens
 	local first = (s.page - 1) * L.per_page
-	local pad = (L.spc_x - L.btn) / 2
 	for i = 1, L.per_page do
 		local name = list[first + i]
 		if not name then break end
 		local col = (i - 1) % L.cols
 		local row = math.floor((i - 1) / L.cols)
 		add(("item_image_button[%f,%f;%f,%f;%s;catalogo_it_%d;]"):format(
-			L.left_x + col * L.spc_x + pad, L.grid_y + row * L.spc_y, L.btn, L.btn, name, i))
+			L.left_x + col * ITEM_SPC, L.grid_y + row * ITEM_SPC, ITEM_BTN, ITEM_BTN, name, i))
 		local def = minetest.registered_items[name]
 		add(("tooltip[catalogo_it_%d;%s]"):format(i, F(first_line(def and def.description))))
 	end
@@ -459,15 +490,20 @@ local function get_formspec(player, style)
 		add(("label[%f,%f;%s]"):format(L.left_x, L.grid_y + 0.5, F(msg)))
 	end
 
+	-- Barra rapida do jogador (o inventario inteiro fica na aba de craft)
+	add(ui.make_inv_img_grid(L.left_x, L.hotbar_y, 8, 1, true))
+	add(("list[current_player;main;%f,%f;8,1;]"):format(
+		L.left_x + ui.list_img_offset, L.hotbar_y + ui.list_img_offset))
+
 	-- Painel da direita: busca, categorias, lixeira
 	local rx, rw = L.right_x, L.right_w
 	local y = L.head_y
-	add(("field[%f,%f;%f,0.75;catalogo_busca;;%s]"):format(rx, y, rw - 2.35, F(s.busca_txt)))
+	add(("field[%f,%f;%f,%f;catalogo_busca;;%s]"):format(rx, y, rw - 2.35, HEAD_H, F(s.busca_txt)))
 	add("field_close_on_enter[catalogo_busca;false]")
-	add(("button[%f,%f;1.3,0.75;catalogo_buscar;Buscar]"):format(rx + rw - 2.3, y))
-	add(("button[%f,%f;0.95,0.75;catalogo_limpar;X]"):format(rx + rw - 0.95, y))
+	add(("button[%f,%f;1.3,%f;catalogo_buscar;Buscar]"):format(rx + rw - 2.3, y, HEAD_H))
+	add(("button[%f,%f;0.95,%f;catalogo_limpar;X]"):format(rx + rw - 0.95, y, HEAD_H))
 	add("tooltip[catalogo_limpar;Limpar busca]")
-	y = y + 1.0
+	y = L.grid_y
 
 	local selected = s.busca == "" and s.cat or nil
 	if style.is_lite_mode then
@@ -477,42 +513,43 @@ local function get_formspec(player, style)
 			labels[i] = F(c.label)
 			if c.id == s.cat then idx = i end
 		end
-		add(("dropdown[%f,%f;%f,0.75;catalogo_dd;%s;%d;true]"):format(
-			rx, y, rw, table.concat(labels, ","), idx))
-		y = y + 1.0
+		add(("dropdown[%f,%f;%f,%f;catalogo_dd;%s;%d;true]"):format(
+			rx, y, rw, HEAD_H, table.concat(labels, ","), idx))
+		y = y + HEAD_H + 0.2
 	else
-		local cell_w = math.min(3.3, rw)
-		local ccols = math.max(1, math.floor((rw + 0.1) / (cell_w + 0.1)))
-		local text_w = cell_w - 0.9
+		local ccols = 2
+		local cell_w = (rw - 0.1 * (ccols - 1)) / ccols
+		local text_w = cell_w - CAT_H - 0.05
 		for i, c in ipairs(CATEGORIES) do
 			local col = (i - 1) % ccols
 			local row = math.floor((i - 1) / ccols)
 			local x = rx + col * (cell_w + 0.1)
-			local cy = y + row * 0.95
+			local cy = y + row * CAT_SPC
 			local ico_id, txt_id = "catalogo_ico_" .. c.id, "catalogo_cat_" .. c.id
 			if c.id == selected then
 				add(("style[%s,%s;bgcolor=#4a9a5a;textcolor=#ffffff]"):format(ico_id, txt_id))
 			end
 			local icon = icon_of(c)
 			if icon then
-				add(("item_image_button[%f,%f;0.85,0.85;%s;%s;]"):format(x, cy, icon, ico_id))
+				add(("item_image_button[%f,%f;%f,%f;%s;%s;]"):format(x, cy, CAT_H, CAT_H, icon, ico_id))
 			else
-				add(("button[%f,%f;0.85,0.85;%s;]"):format(x, cy, ico_id))
+				add(("button[%f,%f;%f,%f;%s;]"):format(x, cy, CAT_H, CAT_H, ico_id))
 			end
-			add(("button[%f,%f;%f,0.85;%s;%s]"):format(x + 0.9, cy, text_w, txt_id, F(c.label)))
+			add(("button[%f,%f;%f,%f;%s;%s]"):format(
+				x + CAT_H + 0.05, cy, text_w, CAT_H, txt_id, F(c.label)))
 		end
-		y = y + math.ceil(#CATEGORIES / ccols) * 0.95 + 0.15
+		y = y + math.ceil(#CATEGORIES / ccols) * CAT_SPC + 0.1
 	end
 
 	if ui.trash_enabled or ui.is_creative(pname) or minetest.get_player_privs(pname).give then
 		add(ui.make_trash_slot(rx, y))
-		add(("label[%f,%f;%s]"):format(rx + 1.4, y + 0.3, F("Lixeira: arraste aqui")))
+		add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, y + 0.3, F("Lixeira: arraste aqui")))
 	end
 	if s.msg ~= "" then
-		add(("label[%f,%f;%s]"):format(rx + 1.4, y + 0.85, F(s.msg)))
+		add(("label[%f,%f;%s]"):format(rx + L.slot + 0.15, y + 0.85, F(s.msg)))
 	end
 
-	return { formspec = table.concat(fs), draw_item_list = false }
+	return { formspec = table.concat(fs), draw_inventory = false, draw_item_list = false }
 end
 catalogo.get_formspec = get_formspec
 
@@ -538,11 +575,11 @@ end
 local function on_item(player, s, idx)
 	local pname = player:get_player_name()
 	local list = current_list(player, s)
-	local name = list[(s.page - 1) * (s.per_page or 32) + idx]
+	local name = list[(s.page - 1) * (s.per_page or 20) + idx]
 	local def = name and minetest.registered_items[name]
 	if not def then return end
 	local short = first_line(translated_desc(name, player_lang(pname)))
-	if #short > 30 then short = short:sub(1, 28) .. "..." end
+	short = cut(short, 28)
 
 	if s.mode == "receita" or not can_take(pname) then
 		ui.current_item[pname] = ItemStack(name)
@@ -582,7 +619,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		s.busca, s.busca_txt, s.page, s.msg, changed = "", "", 1, "", true
 	elseif fields.catalogo_prev or fields.catalogo_next then
 		local list = current_list(player, s)
-		local pages = math.max(1, math.ceil(#list / (s.per_page or 32)))
+		local pages = math.max(1, math.ceil(#list / (s.per_page or 20)))
 		s.page = s.page + (fields.catalogo_next and 1 or -1)
 		if s.page > pages then s.page = 1 end -- da volta
 		if s.page < 1 then s.page = pages end

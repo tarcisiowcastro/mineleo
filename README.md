@@ -63,10 +63,12 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   barra de baixo volta para ele):
   - à direita, **categorias com nome em português** (Recentes, Construção,
     Cores, Natureza, Plantas, Móveis, Portas/janelas, Luzes, Casas, Castelo,
-    Verão, Jogos, Veículos, Bichos, Ferramentas, Comida, Outros, Todos). Cada
-    uma cabe em 1 a 18 páginas, em vez das 200+ páginas de antes;
-  - à esquerda, **32 itens por página com botões grandes** e setas para
-    trocar de página;
+    Verão, Jogos, Veículos, Bichos, Ferramentas, Comida, Outros, Todos), em
+    vez das 200+ páginas de antes;
+  - à esquerda, **20 itens por página em quadros grandes** (5 × 4, quase o
+    dobro do tamanho de antes), para tocar com o dedo, e setas para trocar
+    de página. Embaixo fica só a barra rápida (8 espaços); o inventário
+    inteiro continua na aba de craft;
   - **toque no item** para pegar. O botão do topo alterna entre "Pegar:
     pilha", "Pegar: 1" e "Ver receita". Sem modo criativo, tocar abre a
     receita;
@@ -308,7 +310,8 @@ ainda aceita o Luanti 5.6.1):
 - **Textura [Hand Painted Pack (drummyfish)](https://content.luanti.org/packages/drummyfish/drummyfish/)**
   (128px) — o servidor manda para todo mundo que entra, sem instalar nada no
   celular. O `install-mods.sh` copia os PNG para `textures/server/` (fora o
-  `character.png`, para não brigar com as skins do Edit Skin). Na primeira
+  `character.png`, para não brigar com as skins do Edit Skin, e a água do mar
+  e do rio, que fica com a textura original). Na primeira
   entrada, cada aparelho baixa uns 11 MB uma vez só. Para voltar à textura
   normal: `rm -rf textures/server` e reiniciar o container.
 - **[Simple Streetlights](https://content.luanti.org/packages/mt-mods/simple_streetlights/)**
