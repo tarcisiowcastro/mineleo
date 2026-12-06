@@ -60,6 +60,9 @@ jobs:
           docker compose ps -a
           docker inspect --format '{{.State.Status}} restarts={{.RestartCount}} started={{.State.StartedAt}}' mineleo-luanti
           du -sh world textures/* 2>/dev/null
+          ls -lh /root/mineleo-backups 2>/dev/null | tail -30
+          du -sh /root/mineleo-backups 2>/dev/null
+          docker system df 2>/dev/null
           ls -la world/painel.conf 2>/dev/null && cat world/painel.conf
           docker compose logs --since=2h luanti 2>&1 | grep -iE "error|fail|crash|denied|joins game|leaves game|timed out|kick|shutting down|Server for gameid|ModError|stack traceback|in function" | tail -150
           docker compose logs --tail=120 luanti 2>&1
