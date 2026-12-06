@@ -97,6 +97,11 @@ jobs:
           L2() { tr '\n' ' ' | tr -cd '[:alnum:] _.,:-' | cut -c1-4000; }
           L3() { tr '\n\t' '  ' | tr -cd '[:alnum:] _.,:=(){}/#-' | cut -c1-4000; }
           echo "::notice title=Luvas init::$(cat mods/3d_armor_gloves_redo/init.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
+          echo "::notice title=Luva de aco::$(cat mods/3d_armor_gloves_redo/steel_gauntlets.lua 2>&1 | grep -v '^\s*--' | head -60 | L3)"
+          echo "::notice title=Luvas arquivos::$(find mods/3d_armor_gloves_redo -maxdepth 2 2>&1 | head -40 | tr '\n' ' ')"
+          echo "::notice title=3d_armor equip::$(sed -n '/^armor.equip = /,/^end/p;/^armor.get_element = /,/^end/p' mods/3d_armor/3d_armor/api.lua 2>&1 | head -60 | L3)"
+          echo "::notice title=3d_armor register_armor::$(sed -n '/^armor.register_armor = /,/^end/p' mods/3d_armor/3d_armor/api.lua 2>&1 | head -50 | L3)"
+          echo "::notice title=Vestir no log (24h)::$(docker compose logs --since=24h luanti 2>&1 | grep -iE 'nao vestiu|nao existe para|gauntlet|gloves|hands' | tail -12 | cut -c1-260 | tr '\n' ';')"
           echo "::notice title=3d_armor elements::$(grep -rnE 'elements|set_size' mods/3d_armor --include=*.lua 2>&1 | grep -iE 'elements|armor' | head -20 | L3)"
           echo "::notice title=wieldview::$(grep -nE 'function|wielditem|show_wielded|get_wielded' mods/3d_armor/wieldview/init.lua 2>&1 | head -30 | L3)"
           echo "::notice title=offhand visual::$(grep -nE 'set_attach|wielditem|textures|wieldview|armor|function' mods/offhand/init.lua 2>&1 | head -30 | L3)"
