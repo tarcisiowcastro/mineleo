@@ -15,7 +15,7 @@ local PX, PY = 0.3, 1.0 -- onde fica a previa
 
 local ed = {}
 
-local VIEWS = { "itens", "cats", "corpo", "capa", "montarias", "anim", "ajustes" }
+local VIEWS = { "itens", "cats", "corpo", "capa", "montarias", "pets", "maos", "anim", "ajustes" }
 local PASSOS = { 0.05, 0.1, 0.25, 0.5, 1 }
 
 local function st(name)
@@ -37,6 +37,41 @@ local function labels(list, i)
 	for _, v in ipairs(list) do t[#t + 1] = F(i and v[i] or v) end
 	return table.concat(t, ",")
 end
+
+-- Todas as opcoes validas do parametro de cada gatilho (lidas do servidor).
+local ANIMS = { "sentar", "deitar", "acenar", "balanco", "festa", "robo", "polichinelo", "mj" }
+local function opcoes_param(acao)
+	if acao == "view" then return VIEWS end
+	if acao == "montaria" then return { "terra", "ar" } end
+	if acao == "modo" then return { "pilha", "um", "receita" } end
+	if acao == "categoria" then
+		local t = {}
+		for _, c in ipairs(catalogo.CATEGORIES or {}) do t[#t + 1] = c.id end
+		return t
+	end
+	if acao == "anim" then return ANIMS end
+	if acao == "tab" then
+		local t = {}
+		for _, d in ipairs(i3.tabs or {}) do t[#t + 1] = d.name end
+		return t
+	end
+	if acao == "ui" then
+		local t = {}
+		local ui = rawget(_G, "unified_inventory")
+		for _, d in ipairs(ui and ui.buttons or {}) do
+			if d.name then t[#t + 1] = d.name end
+		end
+		table.sort(t)
+		return #t > 0 and t or nil
+	end
+	if acao == "cmd" then
+		local t = {}
+		for c in pairs(minetest.registered_chatcommands) do t[#t + 1] = c end
+		table.sort(t)
+		return t
+	end
+end
+i3_mineleo.opcoes_param = opcoes_param
 
 local function tem_tam(tipo)
 	return tipo == "craft" or tipo == "lixeira" or tipo == "mao2" or tipo == "armadura"
@@ -88,6 +123,7 @@ local function formspec(player)
 		out[#out + 1] = ("style[g_padrao;bgcolor=#8B2A2A]button[%.2f,9.0;6,0.9;g_padrao;%s]"):format(X + 4.8,
 			F(s.confirma and "Tocar de novo: apaga tudo!" or "Voltar tudo ao padrão"))
 		out[#out + 1] = ("label[%.2f,10.6;%s]"):format(X, F("Ações dos botões e o que cada bloco faz: aba Blocos."))
+		out[#out + 1] = ("label[%.2f,11.1;%s]"):format(X, F("Lista de todas as opções no chat: /inventario_opcoes"))
 		return table.concat(out)
 	end
 
@@ -139,9 +175,26 @@ local function formspec(player)
 		local ai = idx(acoes, b.acao or "nada", 1)
 		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(X, y - 0.25, F("Ao tocar (gatilho)"))
 		out[#out + 1] = ("dropdown[%.2f,%.2f;4.6,0.8;ed_acao;%s;%d;true]"):format(X, y, labels(acoes, 2), ai)
-		out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_param;%s;%s]"):format(X + 4.8, y, F("Parâmetro"), F(fmt(b.param)))
-		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(X, y + 1.1, F("Parâmetro: " .. (acoes[ai][3] or "")))
-		y = y + 1.7
+		local ops = opcoes_param(b.acao)
+		if ops then
+			local cur = b.param or ""
+			if b.acao == "cmd" then cur = cur:match("^(%S*)") end
+			local sel = 0
+			for i, v in ipairs(ops) do if v == cur then sel = i end end
+			out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(X + 4.8, y - 0.25, F(("Parâmetro (%d opções)"):format(#ops)))
+			out[#out + 1] = ("dropdown[%.2f,%.2f;4.6,0.8;ed_param_dd;%s;%d;true]"):format(X + 4.8, y,
+				labels(ops), sel > 0 and sel or 1)
+			if b.acao == "cmd" then
+				y = y + 1.15
+				out[#out + 1] = ("field[%.2f,%.2f;9.4,0.8;ed_args;%s;%s]"):format(X, y,
+					F("Parâmetros do comando (o que vem depois do nome)"), F((b.param or ""):match("^%S*%s*(.*)$") or ""))
+			end
+		elseif b.acao == "busca" then
+			out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_param;%s;%s]"):format(X + 4.8, y, F("Texto da busca"), F(fmt(b.param)))
+		else
+			out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(X + 4.8, y + 0.4, F("(sem parâmetro)"))
+		end
+		y = y + 1.3
 	elseif b.tipo == "armadura" then
 		out[#out + 1] = ("field[%.2f,%.2f;4.6,0.8;ed_param;%s;%s]"):format(X, y, F("Direção: h (deitado) ou v (em pé)"), F(fmt(b.param or "h")))
 		y = y + 1.3
@@ -182,9 +235,28 @@ local function aplicar_campos(b, f)
 	if f.ed_cor then b.cor = f.ed_cor:match("^%s*(#%x+)%s*$") or (f.ed_cor == "" and "" or b.cor) end
 	if f.ed_ico then b.icone = f.ed_ico:match("^%s*(.-)%s*$") end
 	if f.ed_param then b.param = f.ed_param:match("^%s*(.-)%s*$") end
+	local mudou_acao = false
 	if f.ed_acao then
 		local a = i3_mineleo.ACOES[tonumber(f.ed_acao) or 0]
-		if a then b.acao = a[1] end
+		if a and a[1] ~= b.acao then
+			b.acao, b.param, mudou_acao = a[1], "", true
+		end
+	end
+	if not mudou_acao and f.ed_param_dd then
+		local ops = opcoes_param(b.acao)
+		local v = ops and ops[tonumber(f.ed_param_dd) or 0]
+		if v then
+			if b.acao == "cmd" then
+				local args = (f.ed_args or ""):match("^%s*(.-)%s*$")
+				b.param = args ~= "" and (v .. " " .. args) or v
+			else
+				b.param = v
+			end
+		end
+	end
+	if mudou_acao then
+		local ops = opcoes_param(b.acao)
+		if ops and ops[1] then b.param = ops[1] end
 	end
 	if f.ed_vis then b.vis = f.ed_vis == "true" end
 end
@@ -301,6 +373,19 @@ minetest.register_on_player_receive_fields(function(player, formname, f)
 end)
 
 minetest.register_on_leaveplayer(function(player) ed[player:get_player_name()] = nil end)
+
+minetest.register_chatcommand("inventario_opcoes", {
+	description = "Lista todos os gatilhos dos botoes do inventario e todos os parametros",
+	privs = { server = true },
+	func = function(name)
+		for _, a in ipairs(i3_mineleo.ACOES) do
+			local ops = opcoes_param(a[1])
+			local txt = ops and table.concat(ops, ", ") or (a[3] ~= "" and a[3] or "(sem parâmetro)")
+			minetest.chat_send_player(name, minetest.colorize("#FFD54F", a[2] .. " [" .. a[1] .. "]: ") .. txt)
+		end
+		return true
+	end,
+})
 
 minetest.register_chatcommand("inventario_layout", {
 	description = "Editor do layout do inventario de todos",

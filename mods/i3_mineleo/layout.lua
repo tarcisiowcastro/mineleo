@@ -30,8 +30,11 @@ L.TIPOS = {
 
 -- Acoes (gatilhos) de um botao: id, rotulo, ajuda do parametro
 i3_mineleo.ACOES = {
-	{ "view", "Abrir no painel da direita", "itens, cats, ajustes, corpo, capa, montarias, anim" },
+	{ "view", "Abrir no painel da direita", "itens, cats, ajustes, corpo, capa, montarias, pets, maos, anim" },
 	{ "corpo", "Abrir Corpo (pele, rosto, cabelo)", "(sem parâmetro)" },
+	{ "categoria", "Abrir uma categoria do catálogo", "id da categoria" },
+	{ "busca", "Buscar no catálogo", "texto da busca" },
+	{ "modo", "Modo de pegar do catálogo", "pilha, um ou receita" },
 	{ "montaria", "Chamar montaria", "terra ou ar" },
 	{ "anim", "Fazer animação", "sentar, deitar, acenar, balanco, festa, robo, polichinelo, mj" },
 	{ "cmd", "Comando de chat", "comando e parâmetros, sem a barra. Ex.: home" },
@@ -43,9 +46,13 @@ i3_mineleo.ACOES = {
 
 L.DEFAULT_BLOCOS = {
 	{ id = "boneco", tipo = "boneco", x = 0.15, y = 0.2, w = 3.2, h = 5.6 },
-	{ id = "animacoes", tipo = "botao", x = 0.15, y = 5.95, w = 3.2, h = 0.85, rotulo = "Animações",
+	{ id = "animacoes", tipo = "botao", x = 0.15, y = 5.95, w = 1.55, h = 0.85, rotulo = "Animações",
 		cor = "#6A3FA0", acao = "view", param = "anim", dica = "Sentar, deitar, acenar e dançar" },
+	{ id = "pets", tipo = "botao", x = 1.8, y = 5.95, w = 1.55, h = 0.85, rotulo = "Pets",
+		cor = "#B26A1E", acao = "view", param = "pets", dica = "Seus bichos: chamar, montar, cor, nome, liberar, remover" },
 	{ id = "craft", tipo = "craft", x = 3.55, y = 0.25, tam = 1 },
+	{ id = "maos", tipo = "botao", x = 9.1, y = 0.25, w = 1, h = 0.95, rotulo = "Mãos", cor = "#1E6FB8",
+		acao = "view", param = "maos", dica = "Arma ou tocha que aparece na mão direita e na esquerda" },
 	{ id = "lixeira", tipo = "lixeira", x = 9.1, y = 1.35, tam = 1, rotulo = "Lixo" },
 	{ id = "armadura", tipo = "armadura", x = 3.55, y = 3.7, tam = 1, param = "h" },
 	{ id = "corpo", tipo = "botao", x = 3.55, y = 5.0, w = 1.9, h = 1, rotulo = "Corpo", cor = "#3B8526",
@@ -88,7 +95,23 @@ local function load()
 		if d.g[k] == nil then d.g[k] = v end
 	end
 	data = d
+	-- Migracao: layouts salvos antes do botao Pets ganham o botao.
+	if (d.g.versao or 1) < L.VERSAO then
+		local tem = {}
+		for _, b in ipairs(d.blocos) do tem[b.id] = true end
+		if not tem.pets then
+			for _, b in ipairs(d.blocos) do
+				if b.id == "animacoes" and b.x == 0.15 and b.y == 5.95 and b.w == 3.2 then b.w = 1.55 end
+			end
+		end
+		for _, b in ipairs(L.DEFAULT_BLOCOS) do
+			if (b.id == "pets" or b.id == "maos") and not tem[b.id] then table.insert(d.blocos, copy(b)) end
+		end
+		d.g.versao = L.VERSAO
+		storage:set_string(KEY, minetest.serialize(d))
+	end
 end
+L.VERSAO = 3
 load()
 
 function L.blocos() return data.blocos end
@@ -133,6 +156,7 @@ end
 
 function L.reset()
 	data = { blocos = copy(L.DEFAULT_BLOCOS), g = copy(L.DEFAULT_G) }
+	data.g.versao = L.VERSAO
 	L.save()
 end
 
@@ -149,6 +173,16 @@ function i3_mineleo.run_action(player, s, acao, param)
 		if param ~= "" and param ~= "arm" then s.view = param end
 	elseif acao == "corpo" then
 		s.view = "corpo"
+	elseif acao == "categoria" then
+		if catalogo.CAT_BY_ID[param] then
+			s.cat, s.page, s.busca, s.busca_txt, s.msg, s.view = param, 1, "", "", "", "itens"
+		end
+	elseif acao == "busca" then
+		s.busca, s.busca_txt, s.page, s.msg, s.view = param, param, 1, "", "itens"
+	elseif acao == "modo" then
+		if param == "pilha" or param == "um" or param == "receita" then
+			s.mode, s.view = param, "itens"
+		end
 	elseif acao == "montaria" then
 		if minetest.global_exists("montaria") and montaria.invocar then
 			minetest.close_formspec(name, "")

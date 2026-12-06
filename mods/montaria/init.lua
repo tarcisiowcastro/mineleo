@@ -54,6 +54,8 @@ local function allowed(self)
 end
 
 local function fly_in_air(self)
+	-- montaria voadora escolhida da colecao: qualquer bicho voa
+	if self._mt_voa then return true end
 	if self.fly then
 		local fi = self.fly_in
 		if fi == nil or fi == "air" then return true end
@@ -314,7 +316,7 @@ end
 
 local function recuperar(self)
 	if self.recall and self.perm_data then
-		for _, lista in ipairs({ CAMPOS, VISUAL }) do
+		for _, lista in ipairs({ CAMPOS, VISUAL, { "_mt_id", "_mt_gen" } }) do
 			for _, k in ipairs(lista) do
 				local v = self:recall(k)
 				if v ~= nil then self[k] = v end
@@ -672,6 +674,214 @@ minetest.register_on_leaveplayer(function(player)
 	menus[player:get_player_name()] = nil
 end)
 
+---------------------------------------------------------------------------
+-- Registro dos pets (aba Pets do inventario): cada bicho com dono ganha um
+-- id e fica salvo aqui (dono, especie, nome, ordem, aparencia, ultima
+-- posicao). Da para mandar ordens, chamar, liberar e remover mesmo com o
+-- bicho longe (carregado ou nao):
+--  * chamar um bicho nao carregado cria a copia ao lado do dono e sobe a
+--    "geracao"; a copia velha, quando carregar, ve a geracao menor e some;
+--  * remover deixa uma lapide com geracao maior (a copia velha some
+--    quando carregar);
+--  * ordens/aparencia/liberar ficam pendentes e valem quando carregar.
+---------------------------------------------------------------------------
+
+local pstore = minetest.get_mod_storage()
+local pets = minetest.deserialize(pstore:get_string("pets")) or {}
+local vivos = {} -- id -> objeto carregado
+local pets_sujo = false
+
+local function salvar_pets()
+	if pets_sujo then
+		pstore:set_string("pets", minetest.serialize(pets))
+		pets_sujo = false
+	end
+end
+local pets_timer = 0
+minetest.register_globalstep(function(dtime)
+	pets_timer = pets_timer + dtime
+	if pets_timer > 10 then
+		pets_timer = 0
+		salvar_pets()
+	end
+end)
+minetest.register_on_shutdown(salvar_pets)
+
+local function novo_id()
+	return ("%x%04x"):format(os.time(), math.random(0, 0xffff))
+end
+
+-- Atualiza o registro com o bicho carregado. Devolve false se ele some.
+local function registrar(self)
+	if not self._mt_dono then
+		-- liberado pelo menu do bicho: sai da lista
+		local r = self._mt_id and pets[self._mt_id]
+		if r and not r.morto then
+			pets[self._mt_id] = nil
+			pets_sujo = true
+		end
+		return true
+	end
+	if self._mt_invocada then return true end
+	local obj = self.object
+	local pos = obj and obj:get_pos()
+	if not pos then return true end
+	if not self._mt_id then
+		lembrar(self, "_mt_id", novo_id())
+		lembrar(self, "_mt_gen", 1)
+	end
+	local id = self._mt_id
+	local r = pets[id]
+	if r and (r.morto or (self._mt_gen or 1) < (r.gen or 1)) then
+		obj:remove()
+		return false
+	end
+	if not r then
+		r = { gen = self._mt_gen or 1 }
+		pets[id] = r
+	end
+	-- pendencias feitas com ele longe
+	if r.liberar then
+		pets[id] = nil
+		pets_sujo = true
+		liberar(self)
+		self._montaria_anim = nil
+		return true
+	end
+	if r.pend_ordem then lembrar(self, "_mt_ordem", r.pend_ordem); r.pend_ordem = nil end
+	if r.pend_visual then
+		lembrar(self, "_mt_cor", r.cor)
+		lembrar(self, "_mt_escala", r.escala)
+		lembrar(self, "_mt_brilho", r.brilho)
+		r.pend_visual = nil
+		aplicar_visual(self)
+	end
+	r.dono, r.ent, r.nome, r.ordem = self._mt_dono, self.name, self._mt_nome, self._mt_ordem
+	r.cor, r.escala, r.brilho = self._mt_cor, self._mt_escala, self._mt_brilho
+	r.pos = vector.round(pos)
+	vivos[id] = obj
+	pets_sujo = true
+	return true
+end
+
+local function pet_obj(id)
+	local o = vivos[id]
+	if o and o:get_pos() then
+		local e = o:get_luaentity()
+		if e and e._mt_id == id then return o, e end
+	end
+	vivos[id] = nil
+end
+
+-- Lista de pets: de um dono (ou de todos, se dono == nil).
+function montaria.pets(dono)
+	local out = {}
+	for id, r in pairs(pets) do
+		if not r.morto and not r.liberar and (dono == nil or r.dono == dono) then
+			local o = pet_obj(id)
+			out[#out + 1] = { id = id, r = r, obj = o }
+		end
+	end
+	table.sort(out, function(a, b)
+		local na = (a.r.nome or a.r.ent or ""):lower()
+		local nb = (b.r.nome or b.r.ent or ""):lower()
+		if na == nb then return a.id < b.id end
+		return na < nb
+	end)
+	return out
+end
+
+function montaria.pet(id) return pets[id], pet_obj(id) end
+montaria.CORES = CORES
+montaria.ESCALAS = ESCALAS
+
+local function perto_de(player)
+	local p = player:get_pos()
+	local yaw = player:get_look_horizontal()
+	return { x = p.x - math.sin(yaw) * 2, y = p.y + 0.5, z = p.z + math.cos(yaw) * 2 }
+end
+
+-- acao: chamar, montar, parado, acompanhar, passear, cor, escala, brilho,
+-- nome, liberar, remover. Devolve texto para o jogador.
+function montaria.pet_acao(player, id, acao, arg)
+	local pname = player:get_player_name()
+	local r = pets[id]
+	if not r or r.morto then return "Esse pet não existe mais." end
+	if r.dono ~= pname and not minetest.check_player_privs(pname, { server = true }) then
+		return "Esse pet é de " .. tostring(r.dono) .. "."
+	end
+	local obj, self = pet_obj(id)
+	pets_sujo = true
+
+	if acao == "remover" then
+		if obj then obj:remove() end
+		pets[id] = { morto = true, gen = (r.gen or 1) + 1 }
+		vivos[id] = nil
+		return "Pet removido."
+	elseif acao == "liberar" then
+		if self then
+			pets[id] = nil
+			liberar(self)
+			self._montaria_anim = nil
+		else
+			r.liberar = true
+		end
+		return "Pet liberado: não tem mais dono."
+	elseif acao == "chamar" then
+		local alvo = perto_de(player)
+		if obj then
+			obj:set_pos(alvo)
+			if self then lembrar(self, "_mt_ordem", "acompanhar"); self._montaria_anim = nil end
+			return "Ele veio!"
+		end
+		local novo = r.ent and minetest.registered_entities[r.ent] and minetest.add_entity(alvo, r.ent)
+		local e = novo and novo:get_luaentity()
+		if not e then
+			if novo then novo:remove() end
+			return "Não deu para trazer esse pet."
+		end
+		r.gen = (r.gen or 1) + 1
+		adotar(e, r.dono)
+		lembrar(e, "_mt_id", id)
+		lembrar(e, "_mt_gen", r.gen)
+		if r.nome then lembrar(e, "_mt_nome", r.nome); aplicar_nome(e, r.nome) end
+		lembrar(e, "_mt_cor", r.cor)
+		lembrar(e, "_mt_escala", r.escala)
+		lembrar(e, "_mt_brilho", r.brilho)
+		if r.cor or r.escala or r.brilho ~= nil then aplicar_visual(e) end
+		registrar(e)
+		return "Ele veio!"
+	elseif acao == "montar" then
+		if not (obj and self) then return "Ele está longe: chame primeiro." end
+		if vector.distance(obj:get_pos(), player:get_pos()) > 12 then return "Ele está longe: chame primeiro." end
+		montaria.mount(self, player)
+		return ""
+	elseif acao == "parado" or acao == "acompanhar" or acao == "passear" then
+		r.ordem = acao
+		if self then lembrar(self, "_mt_ordem", acao); self._montaria_anim = nil else r.pend_ordem = acao end
+		return ORDEM_TXT[acao] .. "."
+	elseif acao == "cor" or acao == "escala" or acao == "brilho" then
+		if acao == "cor" then r.cor = arg end
+		if acao == "escala" then r.escala = (arg ~= 1) and arg or nil end
+		if acao == "brilho" then r.brilho = arg end
+		if self then
+			lembrar(self, "_mt_cor", r.cor)
+			lembrar(self, "_mt_escala", r.escala)
+			lembrar(self, "_mt_brilho", r.brilho)
+			aplicar_visual(self)
+		else
+			r.pend_visual = true
+		end
+		return ""
+	elseif acao == "nome" then
+		local nome = (arg or ""):gsub("%c", ""):sub(1, 40)
+		r.nome = nome ~= "" and nome or nil
+		if self then lembrar(self, "_mt_nome", r.nome); aplicar_nome(self, nome) end
+		return nome ~= "" and ("Agora ele se chama " .. nome .. ".") or "Nome removido."
+	end
+	return ""
+end
+
 local function wrap(name, def)
 	local old_click = def.on_rightclick
 	def.on_rightclick = function(self, clicker, ...)
@@ -704,6 +914,13 @@ local function wrap(name, def)
 
 	local old_step = def.on_step
 	def.on_step = function(self, dtime, moveresult, ...)
+		if self._mt_dono or self._mt_id then
+			self._mt_reg_t = (self._mt_reg_t or 0) + dtime
+			if self._mt_reg_t > 3 then
+				self._mt_reg_t = 0
+				if not registrar(self) then return end
+			end
+		end
 		if self._montaria_rider then
 			return drive(self, dtime, moveresult)
 		end
@@ -719,6 +936,7 @@ local function wrap(name, def)
 		if old_activate then ret = old_activate(self, staticdata, dtime, ...) end
 		if self.object and self.object:get_pos() then
 			recuperar(self)
+			if (self._mt_dono or self._mt_id) and not registrar(self) then return ret end
 			if self._mt_nome then mostrar_nome(self) end
 			if self._mt_cor or self._mt_escala or self._mt_brilho ~= nil then aplicar_visual(self) end
 		end
@@ -826,13 +1044,19 @@ local META_ESCOLHA = "montaria:escolha"
 local colecao = { terra = {}, ar = {} }
 
 minetest.register_on_mods_loaded(function()
+	-- Terrestre: todo bicho (menos NPC e peixe). Voadora: os que voam
+	-- primeiro e depois todos os outros (na montaria voadora qualquer um voa).
+	local voam, outros = {}, {}
 	for name, def in pairs(minetest.registered_entities) do
 		if is_mob(def) and def.type ~= "npc" and not swims(def) then
-			table.insert(fly_in_air(def) and colecao.ar or colecao.terra, name)
+			table.insert(fly_in_air(def) and voam or outros, name)
 		end
 	end
-	table.sort(colecao.terra)
-	table.sort(colecao.ar)
+	table.sort(voam)
+	table.sort(outros)
+	for _, n in ipairs(outros) do colecao.terra[#colecao.terra + 1] = n end
+	for _, n in ipairs(voam) do colecao.terra[#colecao.terra + 1] = n; colecao.ar[#colecao.ar + 1] = n end
+	for _, n in ipairs(outros) do colecao.ar[#colecao.ar + 1] = n end
 	minetest.log("action", ("[montaria] colecao: %d terrestres, %d voadoras"):format(#colecao.terra, #colecao.ar))
 end)
 
@@ -868,6 +1092,16 @@ function montaria.escolher(player, tipo, entname)
 	player:get_meta():set_string(META_ESCOLHA, minetest.serialize(e))
 end
 
+-- Cor da montaria da colecao (por tipo), salva no jogador.
+function montaria.cor_escolhida(player, tipo)
+	local c = player:get_meta():get_string("montaria:cor_" .. tipo)
+	return c ~= "" and c or nil
+end
+
+function montaria.escolher_cor(player, tipo, cor)
+	player:get_meta():set_string("montaria:cor_" .. tipo, cor or "")
+end
+
 function montaria.invocar(player, tipo)
 	local name = player:get_player_name()
 	local r = riders[name]
@@ -896,7 +1130,13 @@ function montaria.invocar(player, tipo)
 		return
 	end
 	ent._mt_invocada = true
+	if tipo == "ar" then ent._mt_voa = true end
 	adotar(ent, name)
+	local cor = montaria.cor_escolhida(player, tipo)
+	if cor then
+		ent._mt_cor = cor
+		aplicar_visual(ent)
+	end
 	montaria.mount(ent, player)
 	if tipo == "ar" then obj:set_velocity({ x = 0, y = 5, z = 0 }) end
 end
@@ -938,12 +1178,11 @@ minetest.register_on_joinplayer(function(player)
 	meta:set_int("montaria:itens", 1)
 end)
 
--- Montaria automatica (mineleo.montaria_auto, padrao ligado):
---  * voando (parado ou andando no ar, 2+ blocos acima do chao, com a priv
---    fly) vem a montaria voadora;
---  * correndo rapido no chao (modo rapido ou /turbo) vem a terrestre.
--- Depois de descer, so chama de novo quando pousar (voadora) ou parar de
--- correr (terrestre). Tambem garante a pose sentada enquanto monta.
+-- Montaria automatica (mineleo.montaria_auto, padrao ligado): correndo
+-- rapido no chao (modo rapido ou /turbo) vem a terrestre. Voando nao chama
+-- nada (a voadora e pelo item Pena, pelo inventario ou /montaria ar).
+-- Depois de descer, so chama de novo quando parar de correr. Tambem garante
+-- a pose sentada enquanto monta.
 local auto = {}
 
 local function no_chao(pos)
@@ -984,25 +1223,13 @@ minetest.register_globalstep(function(dtime)
 			local v = player:get_velocity() or { x = 0, y = 0, z = 0 }
 			local h = math.sqrt(v.x * v.x + v.z * v.z)
 			local chao = no_chao(pos)
-			if chao then a.bloq_ar = nil end
 			if h < 2 then a.bloq_terra = nil end
-			local hg = rawget(_G, "hangglider")
-			local planando = hg and type(hg.use) == "table" and hg.use[name]
-			if not chao and math.abs(v.y) < 0.6 and not a.bloq_ar and not planando
-				and minetest.check_player_privs(name, { fly = true }) then
-				a.ar = a.ar + dt
-			else
-				a.ar = 0
-			end
 			if chao and h > 5.5 and not a.bloq_terra then
 				a.terra = a.terra + dt
 			else
 				a.terra = 0
 			end
-			if a.ar >= 0.8 then
-				a.ar, a.bloq_ar = 0, true
-				montaria.invocar(player, "ar")
-			elseif a.terra >= 0.6 then
+			if a.terra >= 0.6 then
 				a.terra, a.bloq_terra = 0, true
 				montaria.invocar(player, "terra")
 			end

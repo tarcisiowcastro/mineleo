@@ -5,7 +5,7 @@ local F = minetest.formspec_escape
 local has = minetest.global_exists("montaria") and montaria.colecao ~= nil
 
 -- O bicho de verdade (malha 3D com a pele dele), parado na pose de pe.
-local function modelo(ent, x, y, w, h, fname)
+local function modelo(ent, x, y, w, h, fname, cor)
 	local def = minetest.registered_entities[ent]
 	if not def then return end
 	local p = def.initial_properties or {}
@@ -19,7 +19,10 @@ local function modelo(ent, x, y, w, h, fname)
 	if type(tex[1]) == "table" then tex = tex[1] elseif def._creatura_mob and tex[1] then tex = { tex[1] } end
 	local t = {}
 	for i, v in ipairs(tex) do
-		if type(v) == "string" then t[#t + 1] = F(v) end
+		if type(v) == "string" then
+			if cor and v ~= "" and v ~= "blank.png" then v = "(" .. v .. ")^[colorize:" .. cor .. ":140" end
+			t[#t + 1] = F(v)
+		end
 	end
 	if #t == 0 then return end
 	local frames = "0,0"
@@ -34,6 +37,8 @@ local function modelo(ent, x, y, w, h, fname)
 	return ("model[%.2f,%.2f;%.2f,%.2f;%s;%s;%s;-15,145;false;false;%s;15]"):format(
 		x, y, w, h, fname, F(mesh), table.concat(t, ","), frames)
 end
+
+i3_mineleo.modelo_bicho = modelo
 
 i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 	if not has then return end
@@ -52,7 +57,25 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("style[cp_mt_chamar;bgcolor=#3B8526]button[%.2f,1.05;2.8,0.85;cp_mt_chamar;%s]")
 		:format(x + w - 2.8, F("Chamar agora"))
 
-	local gy = 2.1
+	-- Cor da montaria
+	local cor = montaria.cor_escolhida and montaria.cor_escolhida(player, tipo)
+	out[#out + 1] = ("label[%.2f,2.35;%s]"):format(x, F("Cor:"))
+	for i, c in ipairs(montaria.CORES or {}) do
+		local cx = x + 0.75 + (i - 1) * 0.62
+		if cx + 0.55 > x + w then break end
+		local sel = (c[2] == cor)
+		out[#out + 1] = ("box[%.2f,2.05;0.58,0.58;%s]"):format(cx - 0.02, sel and "#FFD54F" or "#15171b")
+		if c[2] then
+			out[#out + 1] = ("box[%.2f,2.09;0.5,0.5;%s]"):format(cx + 0.02, c[2])
+		else
+			out[#out + 1] = ("box[%.2f,2.09;0.5,0.5;#555a63]label[%.2f,2.34;%s]"):format(cx + 0.02, cx + 0.12, "X")
+		end
+		local id = "cp_mt_cor_" .. i
+		out[#out + 1] = ("style[%s;border=false;bgimg=blank.png;bgcolor=#00000000]"):format(id)
+		out[#out + 1] = ("image_button[%.2f,2.05;0.58,0.58;blank.png;%s;]tooltip[%s;%s]"):format(cx - 0.02, id, id, F(c[1]))
+	end
+
+	local gy = 2.85
 	local gh = H - 1.2 - gy
 	local cw, ch = 2.5, 2.75
 	local cols = math.max(1, math.floor((w + 0.1) / cw))
@@ -70,7 +93,7 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 		local nome = montaria.nome_bicho(ent)
 		out[#out + 1] = ("box[%.2f,%.2f;2.4,2.65;%s]"):format(cx, cy, ent == esc and "#FFD54F" or "#2f3238")
 		out[#out + 1] = ("box[%.2f,%.2f;2.26,2.05;#3a3d45]"):format(cx + 0.07, cy + 0.07)
-		local m = modelo(ent, cx + 0.07, cy + 0.07, 2.26, 2.05, "mt_m_" .. i)
+		local m = modelo(ent, cx + 0.07, cy + 0.07, 2.26, 2.05, "mt_m_" .. i, cor)
 		if m then
 			out[#out + 1] = m
 		else
@@ -89,11 +112,23 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 	end
 	local fy = H - 0.95
 	if pages > 1 then
-		out[#out + 1] = ("button[%.2f,%.2f;2.4,0.85;cp_mt_prev;%s]"):format(x, fy, F("< Anterior"))
-		out[#out + 1] = ("button[%.2f,%.2f;2.4,0.85;cp_mt_next;%s]"):format(x + w - 2.4, fy, F("Próxima >"))
+		-- paginas numeradas: < 1 2 3 ... >
+		out[#out + 1] = ("button[%.2f,%.2f;0.9,0.85;cp_mt_prev;<]"):format(x, fy)
+		out[#out + 1] = ("button[%.2f,%.2f;0.9,0.85;cp_mt_next;>]"):format(x + w - 0.9, fy)
+		local bw = 0.8
+		local cabe = math.max(1, math.floor((w - 2.0) / (bw + 0.05)))
+		local ini = math.max(1, math.min(s.mpage - math.floor(cabe / 2), pages - cabe + 1))
+		local fim = math.min(pages, ini + cabe - 1)
+		for p = ini, fim do
+			local id = "cp_mt_pg_" .. p
+			if p == s.mpage then out[#out + 1] = ("style[%s;bgcolor=#3B8526]"):format(id) end
+			out[#out + 1] = ("button[%.2f,%.2f;%.2f,0.85;%s;%d]"):format(
+				x + 1.0 + (p - ini) * (bw + 0.05), fy, bw, id, p)
+		end
+	else
+		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(x, fy + 0.42,
+			F("Correndo rápido vem a terrestre. Sela e Pena na barra também chamam."))
 	end
-	out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(x + (pages > 1 and 2.6 or 0), fy + 0.42,
-		F("Voando ela vem sozinha (a voadora); correndo rápido vem a terrestre. Sela e Pena também chamam."))
 end)
 
 i3_mineleo.register_fields(function(player, s, f)
@@ -112,6 +147,14 @@ i3_mineleo.register_fields(function(player, s, f)
 		return true
 	end
 	for k in pairs(f) do
+		local pg = tonumber(k:match("^cp_mt_pg_(%d+)$"))
+		if pg then s.mpage = pg return true end
+		local ci = tonumber(k:match("^cp_mt_cor_(%d+)$"))
+		if ci then
+			local c = (montaria.CORES or {})[ci]
+			if c and montaria.escolher_cor then montaria.escolher_cor(player, s.mtipo or "terra", c[2]) end
+			return true
+		end
 		local i = tonumber(k:match("^cp_mt_(%d+)$"))
 		if i then
 			local tipo = s.mtipo or "terra"

@@ -55,6 +55,43 @@ minetest.register_on_mods_loaded(function()
 			labels[p[1]] = p[2]
 		end
 	end
+	-- Peca cuja textura do corpo nao existe estraga a camada inteira da
+	-- armadura (nada aparece). Acha a textura certa no mod dela ou usa vazio.
+	local arquivos = {}
+	local function texturas_do_mod(mod)
+		if arquivos[mod] == nil then
+			local set = {}
+			local mp = minetest.get_modpath(mod)
+			for _, f in ipairs(mp and minetest.get_dir_list(mp .. "/textures", false) or {}) do set[f] = true end
+			arquivos[mod] = set
+		end
+		return arquivos[mod]
+	end
+	for item, def in pairs(minetest.registered_items) do
+		local el = element_of(item)
+		local mod = item:match("^([^:]+):")
+		if el and mod and def.texture ~= "" then
+			local tex = (def.texture or item:gsub("%:", "_")):gsub("%.png$", "") .. ".png"
+			local set = texturas_do_mod(mod)
+			if next(set) and not set[tex] then
+				local mat = item:match("_([%a]+)$") or ""
+				local achou
+				for f in pairs(set) do
+					local fl = f:lower()
+					if fl:find(mat, 1, true) and not fl:find("inv") and not fl:find("preview")
+						and not fl:find("item") and not fl:find("icon") then
+						achou = f
+						break
+					end
+				end
+				minetest.log("action", ("[i3_mineleo] textura %s nao existe para %s; usando %s"):format(
+					tex, item, achou or "nenhuma"))
+				minetest.override_item(item, { texture = achou or "blank.png",
+					preview = def.preview or (achou or "blank.png") })
+			end
+		end
+	end
+
 	local names = {}
 	for item, def in pairs(minetest.registered_items) do
 		-- pecas escondidas (admin etc.) ficam de fora
@@ -197,8 +234,29 @@ local function creative(name)
 	return minetest.is_creative_enabled(name)
 end
 
+-- O 3D Armor cria a lista "armor" com tamanho fixo; com luvas, escudo e
+-- outros mods pode faltar espaco e a peca nao entra. Garante 1 por parte.
+local function garantir_espacos(player)
+	local _, ainv = armor:get_valid_player(player, "[i3_mineleo]")
+	if not ainv then return end
+	local precisa = #(armor.elements or {})
+	if ainv:get_size("armor") < precisa then ainv:set_size("armor", precisa) end
+	local pinv = player:get_inventory()
+	if pinv:get_size("armor") > 0 and pinv:get_size("armor") < precisa then pinv:set_size("armor", precisa) end
+end
+
+if has_armor then
+	minetest.register_on_joinplayer(function(player)
+		minetest.after(1, function(n)
+			local p = minetest.get_player_by_name(n)
+			if p then pcall(garantir_espacos, p) end
+		end, player:get_player_name())
+	end)
+end
+
 local function vestir(player, item)
 	local name = player:get_player_name()
+	pcall(garantir_espacos, player)
 	local inv = player:get_inventory()
 	local stack = ItemStack(item)
 	local livre = creative(name)
@@ -221,6 +279,12 @@ local function vestir(player, item)
 			local sobra = inv:add_item("main", left)
 			if not sobra:is_empty() then minetest.add_item(player:get_pos(), sobra) end
 		end
+	end
+	if el and i3_mineleo.worn(player)[el] ~= item then
+		local _, ainv = armor:get_valid_player(player, "[i3_mineleo]")
+		minetest.log("warning", ("[i3_mineleo] nao vestiu %s (%s): armor=%s elementos=%d"):format(
+			item, tostring(el), ainv and ainv:get_size("armor") or -1, #(armor.elements or {})))
+		return "O 3D Armor não aceitou essa peça."
 	end
 end
 
@@ -259,6 +323,10 @@ i3_mineleo.register_view("arm", function(out, player, data, s, x, w, H)
 		(livre and "  ·  toque para vestir" or "  ·  toque numa peça da sua mochila")))
 	out[#out + 1] = ("button[%.2f,0.2;2.2,0.85;cp_voltar;%s]"):format(x + w - 2.2, F("Voltar"))
 	out[#out + 1] = ("button[%.2f,1.15;2.4,0.85;cp_ap_tirar;%s]"):format(x, F("Tirar"))
+	if el == "shield" then
+		out[#out + 1] = ("style[cp_maos;bgcolor=#1E6FB8]button[%.2f,0.2;3.6,0.85;cp_maos;%s]"):format(
+			x + w - 6.0, F("Armas e tochas nas mãos"))
+	end
 	if s.amsg and s.amsg ~= "" then
 		out[#out + 1] = ("label[%.2f,1.58;%s]"):format(x + 2.6, F(s.amsg))
 	end
@@ -323,6 +391,7 @@ end)
 
 i3_mineleo.register_fields(function(player, s, f)
 	if s.view ~= "arm" or not has_armor then return false end
+	if f.cp_maos then s.view = "maos" return true end
 	local el = s.el
 	s.amsg = ""
 	if f.cp_ap_tirar then
