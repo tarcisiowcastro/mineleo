@@ -1,14 +1,24 @@
 -- Montaria: monte em QUALQUER bicho (mobs_redo, Animalia/creatura, dmobs...)
--- sem sela e sem domar.
+-- sem sela e sem domar. O bicho passa a ter dono.
 --
---   * Mao vazia + botao direito (no celular: segurar o dedo no bicho) = montar.
+--   * Mao vazia + botao direito (no celular: segurar o dedo no bicho) abre o
+--     menu do bicho. Se ele nao tem dono, passa a ser seu. Bicho de outro
+--     jogador so o dono (ou admin) mexe.
+--   * Menu: Montar, Dar nome, Ficar parado, Acompanhar (segue o dono e, se
+--     ficar muito longe, aparece do lado dele), Passear (anda solto como
+--     antes) e Liberar (deixa de ter dono).
+--   * Bicho com dono nao toma dano (de jogador, monstro, queda, lava...) e
+--     nao some sozinho.
 --   * Andar: direcional/joystick, o bicho vira para onde voce olha.
 --   * Pular: pulo. Correr: aux1 (E).
 --   * Bicho que voa (dragao, morcego, passaro): olhe para cima/baixo e ande
 --     para subir/descer; pulo sobe.
 --   * Peixe/bicho de agua: dentro da agua sobe e desce como o voador.
 --   * Descer: agachar (shift) ou botao direito de novo no bicho.
+--   * Ao montar a camera vai para 3a pessoa e volta ao descer (so com
+--     servidor e cliente Luanti 5.12+).
 -- Com item na mao o botao direito faz o de sempre (alimentar, domar, laco...).
+-- Dono, nome e ordem ficam salvos no bicho (sobrevivem a reinicio).
 --
 -- Configuracoes (valem na hora, o painel muda):
 --   mineleo.montaria            = true   liga/desliga
@@ -94,6 +104,10 @@ local function restore_player(player, r)
 	local name = player:get_player_name()
 	player:set_properties({ visual_size = r.player_vs })
 	player:set_eye_offset(r.eye1 or { x = 0, y = 0, z = 0 }, r.eye3 or { x = 0, y = 0, z = 0 })
+	-- Devolve a camera que o jogador tinha (ou libera todas).
+	if player.set_camera then
+		pcall(player.set_camera, player, r.camera or { mode = "any" })
+	end
 	if player_api and player_api.player_attached then
 		player_api.player_attached[name] = false
 		pcall(player_api.set_animation, player, "stand", 30)
@@ -175,6 +189,15 @@ function montaria.mount(self, player)
 		end)
 	end
 	obj:set_properties({ stepheight = 1.1 })
+	-- Camera em 3a pessoa na hora. set_camera so existe no Luanti 5.12+
+	-- (servidor e cliente); em versoes antigas nao faz nada.
+	if player.set_camera then
+		if player.get_camera then
+			local ok, cam = pcall(player.get_camera, player)
+			if ok and type(cam) == "table" then r.camera = cam end
+		end
+		pcall(player.set_camera, player, { mode = "third" })
+	end
 	minetest.chat_send_player(name, "Montado! Ande para onde olha; agache (shift) para descer.")
 end
 
@@ -243,6 +266,204 @@ end
 montaria.drive = drive
 montaria.riders = riders
 
+---------------------------------------------------------------------------
+-- Dono, nome e ordens
+---------------------------------------------------------------------------
+
+-- Campos salvos no bicho. mobs_redo salva sozinho todo campo do self;
+-- creatura (Animalia) so salva o que passa por memorize().
+local CAMPOS = { "_mt_dono", "_mt_nome", "_mt_ordem", "_mt_tamed_antes", "_mt_owner_antes" }
+
+local function lembrar(self, k, v)
+	self[k] = v
+	if self.memorize and self.perm_data then self:memorize(k, v) end
+end
+
+local function recuperar(self)
+	if self.recall and self.perm_data then
+		for _, k in ipairs(CAMPOS) do
+			local v = self:recall(k)
+			if v ~= nil then self[k] = v end
+		end
+	end
+end
+
+local function aplicar_nome(self, nome)
+	local obj = self.object
+	if self._cmi_is_mob then
+		-- mobs_redo guarda o nome em _nametag e pinta pela vida.
+		self.nametag = nil
+		self._nametag = nome
+		if nome == "" then
+			obj:set_properties({ nametag = "" })
+		elseif self.update_tag then
+			pcall(self.update_tag, self, nome)
+		end
+	else
+		if self.memorize and self.perm_data then
+			self.nametag = self:memorize("nametag", nome ~= "" and nome or nil)
+		end
+		obj:set_properties({ nametag = nome, nametag_color = "#FFFFFF" })
+	end
+end
+
+local function adotar(self, pname)
+	lembrar(self, "_mt_dono", pname)
+	lembrar(self, "_mt_ordem", "parado")
+	if self._cmi_is_mob then
+		-- tamed: mobs_redo nao some com o bicho; owner: so o dono usa laco/rede.
+		lembrar(self, "_mt_tamed_antes", self.tamed and true or false)
+		lembrar(self, "_mt_owner_antes", self.owner or "")
+		self.tamed = true
+		self.owner = pname
+	elseif self.memorize and self.perm_data then
+		-- creatura: nao some com o tempo.
+		self.despawn_after = self:memorize("despawn_after", false)
+	end
+end
+
+local function liberar(self)
+	if self._cmi_is_mob then
+		self.tamed = self._mt_tamed_antes or false
+		self.owner = self._mt_owner_antes or ""
+	end
+	for _, k in ipairs(CAMPOS) do
+		if k ~= "_mt_nome" then lembrar(self, k, nil) end
+	end
+end
+
+local function dono_ou_admin(self, pname)
+	return self._mt_dono == pname or minetest.check_player_privs(pname, { server = true })
+end
+
+-- Bicho com dono parado ou acompanhando: controlado aqui, no lugar da IA.
+local function cuidar(self, dtime, moveresult)
+	local obj = self.object
+	local pos = obj:get_pos()
+	if not pos then return end
+	local vel = obj:get_velocity() or { x = 0, y = 0, z = 0 }
+	local wet = in_liquid(pos)
+	local flying = fly_in_air(self)
+	local free3d = flying or (wet and swims(self))
+
+	local alvo
+	if self._mt_ordem == "acompanhar" then
+		local dono = minetest.get_player_by_name(self._mt_dono or "")
+		alvo = dono and dono:get_pos()
+	end
+
+	local vx, vy, vz = 0, vel.y, 0
+	local state = "parado"
+	if alvo then
+		local dx, dy, dz = alvo.x - pos.x, alvo.y - pos.y, alvo.z - pos.z
+		local h = math.sqrt(dx * dx + dz * dz)
+		local dist = math.sqrt(h * h + dy * dy)
+		if dist > 40 then
+			-- Ficou para tras (teleporte, outro planeta, montaria rapida):
+			-- aparece atras do dono.
+			local yaw = minetest.get_player_by_name(self._mt_dono):get_look_horizontal()
+			obj:set_pos({ x = alvo.x + math.sin(yaw) * 2, y = alvo.y + 0.5, z = alvo.z - math.cos(yaw) * 2 })
+			obj:set_velocity({ x = 0, y = 0, z = 0 })
+			return
+		end
+		if h > 0.1 then
+			obj:set_yaw(minetest.dir_to_yaw({ x = dx, y = 0, z = dz }) - (self.rotate or 0))
+		end
+		if dist > 3 then
+			local speed = base_speed(self) * (dist > 10 and 1.3 or 0.8)
+			if h > 0.1 then vx, vz = dx / h * speed, dz / h * speed end
+			if free3d then vy = math.max(-speed, math.min(speed, dy * 1.5)) end
+			state = dist > 10 and "correndo" or "andando"
+			if free3d then state = wet and "nadando" or "voando" end
+		elseif free3d then
+			vy = 0
+		end
+	elseif free3d then
+		vy = 0
+	end
+
+	if free3d then
+		obj:set_acceleration({ x = 0, y = 0, z = 0 })
+		if state == "parado" and flying then state = "voando" end
+	else
+		obj:set_acceleration({ x = 0, y = wet and -2 or -9.81, z = 0 })
+		-- Bateu num degrau/parede andando: pula.
+		if (vx ~= 0 or vz ~= 0) and moveresult and moveresult.touching_ground then
+			for _, c in ipairs(moveresult.collisions or {}) do
+				if c.type == "node" and c.axis ~= "y" then
+					vy = cfg_num("mineleo.montaria_pulo", 6.5)
+					break
+				end
+			end
+		end
+	end
+	obj:set_velocity({ x = vx, y = vy, z = vz })
+	animate(self, state)
+end
+
+local ORDEM_TXT = { parado = "Parado", acompanhar = "Acompanhando o dono", passear = "Passeando" }
+local menus = {} -- nome do jogador -> objeto do bicho com o menu aberto
+local esc = minetest.formspec_escape
+
+local function abrir_menu(self, player)
+	local pname = player:get_player_name()
+	menus[pname] = self.object
+	local nome = self._mt_nome or ""
+	local titulo = nome ~= "" and nome or "Seu bicho"
+	if self._mt_dono ~= pname then titulo = titulo .. " (de " .. (self._mt_dono or "?") .. ")" end
+	local fs = "formspec_version[4]size[8,7.6]" ..
+		"label[0.4,0.6;" .. esc(titulo) .. "]" ..
+		"label[0.4,1.1;Agora: " .. esc(ORDEM_TXT[self._mt_ordem] or "Parado") .. "]" ..
+		"button_exit[0.4,1.5;7.2,0.9;montar;Montar]" ..
+		"field[0.4,3.1;4.8,0.8;nome;Nome;" .. esc(nome) .. "]" ..
+		"button_exit[5.4,3.1;2.2,0.8;dar_nome;Dar nome]" ..
+		"button_exit[0.4,4.3;3.5,0.9;parado;Ficar parado]" ..
+		"button_exit[4.1,4.3;3.5,0.9;acompanhar;Acompanhar]" ..
+		"button_exit[0.4,5.4;3.5,0.9;passear;Passear]" ..
+		"button_exit[4.1,5.4;3.5,0.9;liberar;Liberar]" ..
+		"button_exit[0.4,6.5;7.2,0.8;fechar;Fechar]"
+	minetest.show_formspec(pname, "montaria:menu", fs)
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if formname ~= "montaria:menu" then return end
+	local pname = player:get_player_name()
+	local obj = menus[pname]
+	menus[pname] = nil
+	local self = obj and obj:get_luaentity()
+	if not self or not self._mt_dono or not dono_ou_admin(self, pname) then return true end
+	local ppos, opos = player:get_pos(), obj:get_pos()
+	if not (ppos and opos) or vector.distance(ppos, opos) > 12 then return true end
+
+	if fields.dar_nome or fields.key_enter_field == "nome" then
+		local nome = (fields.nome or ""):gsub("%c", "")
+		if #nome > 40 then nome = nome:sub(1, 40) end
+		lembrar(self, "_mt_nome", nome ~= "" and nome or nil)
+		aplicar_nome(self, nome)
+		minetest.chat_send_player(pname, nome ~= "" and ("Agora ele se chama " .. nome .. ".") or "Nome removido.")
+	elseif fields.montar then
+		if allowed(self) then
+			montaria.mount(self, player)
+		else
+			minetest.chat_send_player(pname, "Não dá para montar nesse bicho.")
+		end
+	elseif fields.parado or fields.acompanhar or fields.passear then
+		local ordem = fields.parado and "parado" or fields.acompanhar and "acompanhar" or "passear"
+		lembrar(self, "_mt_ordem", ordem)
+		self._montaria_anim = nil
+		minetest.chat_send_player(pname, ORDEM_TXT[ordem] .. ".")
+	elseif fields.liberar then
+		liberar(self)
+		self._montaria_anim = nil
+		minetest.chat_send_player(pname, "Bicho liberado: não tem mais dono.")
+	end
+	return true
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	menus[player:get_player_name()] = nil
+end)
+
 local function wrap(name, def)
 	local old_click = def.on_rightclick
 	def.on_rightclick = function(self, clicker, ...)
@@ -253,10 +474,21 @@ local function wrap(name, def)
 				montaria.dismount(clicker)
 				return
 			end
-			if clicker:get_wielded_item():is_empty() and not clicker:get_player_control().sneak
-					and allowed(self) then
-				montaria.mount(self, clicker)
-				return
+			if clicker:get_wielded_item():is_empty() and not clicker:get_player_control().sneak then
+				if self._mt_dono then
+					if dono_ou_admin(self, pname) then
+						abrir_menu(self, clicker)
+					else
+						minetest.chat_send_player(pname, "Esse bicho é de " .. self._mt_dono .. ".")
+					end
+					return
+				end
+				if allowed(self) then
+					adotar(self, pname)
+					minetest.chat_send_player(pname, "Agora esse bicho é seu!")
+					abrir_menu(self, clicker)
+					return
+				end
 			end
 		end
 		if old_click then return old_click(self, clicker, ...) end
@@ -267,7 +499,58 @@ local function wrap(name, def)
 		if self._montaria_rider then
 			return drive(self, dtime, moveresult)
 		end
+		if self._mt_dono and self._mt_ordem ~= "passear" then
+			return cuidar(self, dtime, moveresult)
+		end
 		if old_step then return old_step(self, dtime, moveresult, ...) end
+	end
+
+	local old_activate = def.on_activate
+	def.on_activate = function(self, staticdata, dtime, ...)
+		local ret
+		if old_activate then ret = old_activate(self, staticdata, dtime, ...) end
+		if self.object and self.object:get_pos() then
+			recuperar(self)
+			if self._mt_nome and not self._cmi_is_mob then
+				self.object:set_properties({ nametag = self._mt_nome, nametag_color = "#FFFFFF" })
+			end
+		end
+		return ret
+	end
+
+	-- Sem dano para bicho com dono.
+	local old_punch = def.on_punch
+	def.on_punch = function(self, ...)
+		if self._mt_dono then return true end
+		if old_punch then return old_punch(self, ...) end
+	end
+	local old_blast = def.on_blast
+	if old_blast then
+		def.on_blast = function(self, ...)
+			if self._mt_dono then return false, false, {} end
+			return old_blast(self, ...)
+		end
+	end
+	-- mobs_redo: dano de ambiente (lava, queda, afogar, luz) passa por aqui.
+	local old_death = def.check_for_death
+	if old_death then
+		def.check_for_death = function(self, ...)
+			if self._mt_dono then
+				local max = (self.prop and self.prop.hp_max) or self.hp_max or self.health
+				if self.health and max and self.health < max then self.health = max end
+				self.old_health = self.health
+				return false
+			end
+			return old_death(self, ...)
+		end
+	end
+	-- creatura: todo dano passa por hurt().
+	local old_hurt = def.hurt
+	if old_hurt then
+		def.hurt = function(self, ...)
+			if self._mt_dono then return end
+			return old_hurt(self, ...)
+		end
 	end
 end
 

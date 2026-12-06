@@ -444,7 +444,16 @@ ainda aceita o Luanti 5.6.1):
   tocha, lanterna e afins **iluminam em volta** na mão ou na mão 2.
 - **`montaria`** (mod próprio) — **monte em qualquer bicho** (vaca, cavalo,
   porco, lobo, urso, dragão, morcego, monstros...) sem sela e sem domar:
-  - mão vazia + botão direito no bicho (no celular: **segurar o dedo** nele);
+  - mão vazia + botão direito no bicho (no celular: **segurar o dedo** nele)
+    abre o **menu do bicho**. Se ele não tem dono, passa a ser seu. Menu:
+    **Montar**, **Dar nome**, **Ficar parado**, **Acompanhar** (segue você
+    e, se ficar a mais de 40 blocos, aparece do seu lado), **Passear** (anda
+    solto) e **Liberar** (deixa de ter dono). Bicho de outro jogador só o
+    dono (ou admin) mexe;
+  - bicho com dono **não toma dano** (de jogador, monstro, queda, lava,
+    explosão) e não some sozinho. Dono, nome e ordem ficam salvos;
+  - ao montar a câmera vai para 3ª pessoa (só com servidor e cliente
+    Luanti 5.12+; no 5.6 atual não faz nada);
   - anda para onde você olha (joystick/direcionais), pula com o pulo, corre
     segurando aux1 (E);
   - bicho que voa (dragão, morcego, coruja, pássaro): olhe para cima/baixo e
