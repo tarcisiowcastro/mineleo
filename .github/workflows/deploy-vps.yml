@@ -4,8 +4,10 @@ name: Deploy na VPS
 # atualiza o codigo (so fast-forward: nunca descarta commits feitos direto na
 # VPS), instala/atualiza os mods de terceiros e recria o container.
 #
-# Requer os secrets VPS_HOST, VPS_USER e VPS_SSH_KEY (chave privada cuja
-# publica esta em ~/.ssh/authorized_keys na VPS).
+# Requer os secrets VPS_HOST, VPS_USER e um destes dois:
+# - VPS_SSH_KEY: chave privada cuja publica esta em ~/.ssh/authorized_keys
+#   na VPS (preferido);
+# - VPS_PASSWORD: senha do VPS_USER. Se existir, e usada no lugar da chave.
 
 on:
   push:
@@ -41,19 +43,32 @@ jobs:
       - name: Configurar SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
-          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
-            echo "::error::Faltam os secrets VPS_HOST, VPS_USER e/ou VPS_SSH_KEY."
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || { [ -z "$VPS_SSH_KEY" ] && [ -z "$VPS_PASSWORD" ]; }; then
+            echo "::error::Faltam os secrets VPS_HOST, VPS_USER e VPS_SSH_KEY ou VPS_PASSWORD."
             exit 1
           fi
           mkdir -p ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
-          chmod 600 ~/.ssh/id_vps
           ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts
+          if [ -n "$VPS_PASSWORD" ]; then
+            echo "Entrando com senha (secret VPS_PASSWORD)."
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
+          else
+            printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
+            chmod 600 ~/.ssh/id_vps
+          fi
 
       - name: Deploy
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
-          ssh -i ~/.ssh/id_vps -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             "BRANCH='$BRANCH' DO_BACKUP='$DO_BACKUP' bash -s" <<'EOF'
           set -euo pipefail
           cd /root/mineleo
