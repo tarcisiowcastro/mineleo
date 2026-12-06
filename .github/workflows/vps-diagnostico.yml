@@ -104,9 +104,11 @@ jobs:
           echo "::notice title=Erros (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'error|stack traceback|in function|warning' | grep -v mg_generated_map | tail -10 | cut -c1-220 | tr '\n' ';')"
           echo "::notice title=Montaria (1h)::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'montaria|i3_mineleo|montar_padrao' | tail -5 | cut -c1-220 | tr '\n' ';')"
           echo "::notice title=I3 no disco::rev $(git -C mods/i3 log -1 --format=%h 2>&1) | mudado: $(git -C mods/i3 status --short 2>&1 | tr '\n' ' ') | world.mt: $(grep -E 'load_mod_(i3|i3_mineleo|unified_inventory|clothing) ' world/world.mt | tr '\n' ' ') | i3_mineleo: $(ls mods/i3_mineleo 2>&1 | tr '\n' ' ')"
-          echo "::notice title=Luvas (codigo)::$(grep -rnE 'register_armor|elements|armor_hand|texture|preview' mods/3d_armor_gloves_redo --include=*.lua 2>&1 | head -12 | cut -c1-200 | tr '\n' ';')"
-          echo "::notice title=Luvas (arquivos)::$(ls -R mods/3d_armor_gloves_redo 2>&1 | head -30 | tr '\n' ' ')"
-          echo "::notice title=3d_armor slots e escudos::$(grep -rnE 'set_size\(\"armor\"|armor_num|elements' mods/3d_armor/3d_armor/init.lua mods/3d_armor/shields/init.lua 2>&1 | head -10 | cut -c1-200 | tr '\n' ';')"
+          LIMPA() { tr '\n\t' '  ' | tr -cd '[:alnum:] _.=,(){}/#-' | cut -c1-3000; }
+          echo "::notice title=Luvas cactus::$(head -40 mods/3d_armor_gloves_redo/cactus_gauntlets.lua 2>&1 | LIMPA)"
+          echo "::notice title=Luvas init::$(head -40 mods/3d_armor_gloves_redo/init.lua 2>&1 | LIMPA)"
+          echo "::notice title=Luvas arquivos::$(ls -R mods/3d_armor_gloves_redo 2>&1 | LIMPA)"
+          echo "::notice title=3d_armor visuals::$(grep -nE 'update_player_visuals|set_textures|textures\[name\]\.armor|elements' mods/3d_armor/3d_armor/*.lua 2>&1 | LIMPA)"
           echo "::notice title=I3 no log::$(docker compose logs --since=1h luanti 2>&1 | grep -iE 'i3|unified_inventory|catalogo|could not be found' | tail -8 | cut -c1-240 | tr '\n' ';')"
           # Quedas: o que veio logo antes de cada reinicio (ERROR, traceback).
           echo "::notice title=Erros fatais (3h)::$(docker compose logs --since=3h luanti 2>&1 | grep -E 'ERROR|traceback|in function|Runtime error|Segmentation|Aborted|terminate|core dumped|Killed|out of memory' | grep -v mg_generated_map | tail -25 | cut -c1-260 | tr '\n' ';')"
