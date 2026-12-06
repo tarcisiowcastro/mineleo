@@ -535,3 +535,5 @@ core.register_chatcommand("desfazer", {
 		return true, ("Desfeito: %d blocos restaurados (restam %d acoes)"):format(#changes, #h)
 	end,
 })
+
+dofile(minetest.get_modpath("trilho_cmd") .. "/vagao.lua")
