@@ -58,6 +58,8 @@ mods/*
 !mods/montar_padrao
 !mods/montar_padrao/**
 textures/
+!mods/i3_mineleo/textures/
+!mods/i3_mineleo/textures/**
 *.log
 .idea/
 .vscode/
