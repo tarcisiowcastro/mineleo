@@ -12,7 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /luanti
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+# Git checks out shell scripts with CRLF on Windows. Convert after copying so
+# the Linux kernel can read the #!/bin/sh interpreter line in the container.
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
 
 VOLUME ["/luanti/world", "/luanti/mods"]
 EXPOSE 30000/udp

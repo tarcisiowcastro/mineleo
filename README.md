@@ -297,6 +297,11 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   integração "mob_world_interaction" que não existe compatível com os mobs
   que já rodamos aqui). Esse mod lê os mesmos dados e spawna um NPC do
   Working Villages em cada cama, com o nome/título do morador como nametag.
+  Cada morador recebe uma rotina própria: de dia percorre uma área pequena da
+  vila e recolhe recursos que encontrar no chão; à noite volta para perto de
+  casa e descansa. A rotina não quebra blocos, não constrói e não mexe nas
+  criações dos jogadores. Moradores antigos que estavam parados recebem a
+  rotina assim que alguém entra perto da vila.
   Roda sozinho: uma passada ~30s depois do servidor subir (pega as vilas que
   já existiam antes desse mod) e depois a cada 5 minutos (pega vila nova
   conforme o mg_villages gera). Idempotente — não duplica morador numa vila

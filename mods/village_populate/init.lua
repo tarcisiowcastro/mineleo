@@ -29,6 +29,68 @@ end
 
 local genders = { "working_villages:villager_male", "working_villages:villager_female" }
 
+-- The stock villagers have no default job.  An empty job slot means their
+-- coroutine never starts, which leaves every generated resident frozen.
+-- This deliberately modest job gives all residents a useful, safe routine:
+-- they collect loose resources, make short trips around their own home and
+-- rest at night.  It does not dig, build, or alter player creations.
+local RESIDENT_JOB = "village_populate:resident"
+
+working_villages.register_job(RESIDENT_JOB, {
+	description = "morador da vila",
+	long_description = "Cuida da vila, recolhe recursos próximos e segue uma rotina diária.",
+	inventory_image = "default_paper.png",
+	jobfunc = function(self)
+		local home = self:get_job_data("home") or self.object:get_pos()
+		self:set_job_data("home", home)
+
+		while true do
+			local time = minetest.get_timeofday()
+			if time < 0.20 or time > 0.78 then
+				self:set_displayed_action("descansando em casa")
+				self:go_to(home)
+				self:delay(80)
+			else
+				self:set_displayed_action("cuidando da vila")
+				-- Pick up dropped resources before starting another local errand.
+				self:collect_nearest_item_by_condition(function()
+					return true
+				end, { x = 8, y = 3, z = 8 })
+
+				local target = {
+					x = home.x + math.random(-7, 7),
+					y = home.y,
+					z = home.z + math.random(-7, 7),
+				}
+				self:set_displayed_action("fazendo tarefas pela vila")
+				self:go_to(target)
+				self:delay(50)
+			end
+		end
+	end,
+})
+
+local function give_resident_job(entity, home)
+	if not entity or not entity.get_inventory then
+		return false
+	end
+	local inv = entity:get_inventory()
+	if not inv or not inv:is_empty("job") then
+		return false
+	end
+	-- Assign the slot and start the coroutine ourselves. Inventory callbacks
+	-- are only guaranteed for player actions, not for Lua-side inventory edits.
+	inv:set_stack("job", 1, ItemStack(RESIDENT_JOB))
+	if inv:get_stack("job", 1):get_name() ~= RESIDENT_JOB then
+		return false
+	end
+	entity:set_job_data("home", vector.new(home))
+	entity.job_thread = coroutine.create(working_villages.registered_jobs[RESIDENT_JOB].jobfunc)
+	entity:set_displayed_action("acordando para a rotina")
+	entity:set_state_info("Estou cuidando da vila.")
+	return true
+end
+
 local function spawn_resident(pos, label)
 	local spawn_pos = { x = pos.x + 0.5, y = pos.y + 0.5, z = pos.z + 0.5 }
 	local obj = minetest.add_entity(spawn_pos, genders[math.random(2)], "")
@@ -44,10 +106,36 @@ local function spawn_resident(pos, label)
 	if label and label ~= "" then
 		obj:set_nametag_attributes({ text = label })
 	end
-	if entity.update_infotext then
-		entity:update_infotext()
-	end
+	-- Let on_activate finish creating the detached inventory before assigning
+	-- the job. This also keeps the behaviour correct across Luanti versions.
+	minetest.after(0, function()
+		if obj:get_luaentity() == entity then
+			give_resident_job(entity, spawn_pos)
+			entity:update_infotext()
+		end
+	end)
 	return true
+end
+
+-- Existing villages were marked populated by older releases, so they will
+-- never pass through spawn_resident again. Repair idle residents as their
+-- map blocks load, without creating another NPC or changing named jobs.
+local function activate_idle_residents()
+	local repaired = 0
+	for _, player in ipairs(minetest.get_connected_players()) do
+		for _, obj in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 128)) do
+			local entity = obj:get_luaentity()
+			if entity and (entity.name == genders[1] or entity.name == genders[2]) then
+				if give_resident_job(entity, obj:get_pos()) then
+					repaired = repaired + 1
+					entity:update_infotext()
+				end
+			end
+		end
+	end
+	if repaired > 0 then
+		minetest.log("action", "[village_populate] activated " .. repaired .. " idle resident(s)")
+	end
 end
 
 -- spawns residents for a single village table (as stored in
@@ -143,6 +231,7 @@ minetest.register_chatcommand("povoar_vilas", {
 
 -- mineleo.vilas_intervalo: minutos entre passadas automaticas (0 = so manual)
 local function periodic_pass()
+	activate_idle_residents()
 	local minutos = tonumber(minetest.settings:get("mineleo.vilas_intervalo")) or 5
 	if minutos > 0 then
 		populate_all(nil)
@@ -151,3 +240,9 @@ local function periodic_pass()
 end
 
 minetest.after(30, periodic_pass)
+
+minetest.register_on_joinplayer(function()
+	-- Entities only exist while their map block is loaded. Run just after the
+	-- player arrives so legacy villagers near the player wake up promptly.
+	minetest.after(3, activate_idle_residents)
+end)
