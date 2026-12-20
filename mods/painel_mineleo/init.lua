@@ -394,6 +394,30 @@ tab({
 	},
 })
 
+-- Correnteza (mod correnteza) ------------------------------------------------
+tab({
+	title = "Correnteza",
+	custom_h = 2.4,
+	custom = function()
+		return table.concat({
+			label(0, 0.3, "Toda água corre e leva o que boia: itens soltos, barcos e quem está nadando."),
+			label(0, 0.7, "Água escorrendo e cachoeiras puxam forte; rios correm pelo comprimento; mar e"),
+			label(0, 1.1, "lagos têm deriva lenta. Bolhinhas na superfície mostram para onde a água vai."),
+			button(0, 1.5, 4.6, "b_correnteza", "Ver a correnteza aqui"),
+		})
+	end,
+	rows = {
+		{ t = "bool", key = "mineleo.correnteza", label = "Água corre e leva o que boia", def = true },
+		{ t = "num", key = "mineleo.correnteza_rio", label = "Velocidade dos rios (blocos/s)", def = 1.2, min = 0, max = 10 },
+		{ t = "num", key = "mineleo.correnteza_mar", label = "Deriva do mar e dos lagos (blocos/s)", def = 0.4, min = 0, max = 10 },
+		{ t = "num", key = "mineleo.correnteza_queda", label = "Água escorrendo e cachoeira (blocos/s)", def = 2, min = 0, max = 10 },
+		{ t = "num", key = "mineleo.correnteza_jogadores", label = "Força em quem nada (0 = não empurra)", def = 1, min = 0, max = 5 },
+		{ t = "bool", key = "mineleo.correnteza_espuma", label = "Bolhinhas mostram a correnteza", def = true },
+		{ t = "bool", key = "mineleo.itens_boiam", label = "Itens soltos boiam", def = true },
+		{ t = "bool", key = "mineleo.itens_pesados_afundam", label = "Pedra, terra, minério e metal afundam", def = true },
+	},
+})
+
 -- Mundo --------------------------------------------------------------------
 tab({
 	title = "Mundo",
@@ -880,6 +904,7 @@ actions.b_alcance = function(n, s)
 	return run(n, "agua_alcance", ALCANCES[s.alcance] .. " " .. area .. " " .. TIPOS[s.tipo])
 end
 actions.b_agua_info = function(n) return run(n, "agua_info", "") end
+actions.b_correnteza = function(n) return run(n, "correnteza", "") end
 
 local function limpar(mode)
 	return function(n, s)

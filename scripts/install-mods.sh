@@ -59,6 +59,8 @@ crafting_bench https://github.com/minetest-mods/crafting_bench
 orbs_of_time https://github.com/minetest-mods/orbs_of_time
 ropes https://github.com/minetest-mods/ropes
 mypaths https://github.com/minetest-mods/mypaths
+xdecor https://codeberg.org/Wuzzy/xdecor-libre
+plutoniumships https://github.com/The-Fabulous-Plutonium/plutoniumships
 "
 
 echo "$mods" | while read -r name url; do

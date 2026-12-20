@@ -1,0 +1,28 @@
+# Toda agua corre e leva o que boia (itens soltos, barcos, quem nada).
+mineleo.correnteza (Correnteza na agua) bool true
+
+# Velocidade da agua escorrendo e das cachoeiras, em blocos por segundo.
+mineleo.correnteza_queda (Agua escorrendo e cachoeira) float 2 0 10
+
+# Velocidade dos rios (agua parada de rio, num canal), em blocos por segundo.
+mineleo.correnteza_rio (Velocidade dos rios) float 1.2 0 10
+
+# Deriva do mar e dos lagos, em blocos por segundo.
+mineleo.correnteza_mar (Deriva do mar e dos lagos) float 0.4 0 10
+
+# Forca da correnteza em quem esta nadando (0 = nao empurra).
+mineleo.correnteza_jogadores (Forca em quem nada) float 1 0 5
+
+# Bolhinhas na superficie perto de cada jogador mostram para onde a agua corre.
+mineleo.correnteza_espuma (Bolhinhas mostram a correnteza) bool true
+
+# Itens soltos na agua boiam (sem isto, afundam como antes).
+mineleo.itens_boiam (Itens soltos boiam) bool true
+
+# Pedra, terra, areia, minerio e metal afundam (so rolam na agua escorrendo).
+mineleo.itens_pesados_afundam (Itens pesados afundam) bool true
+
+# Nomes extras de entidades que boiam e vao com a agua, separados por virgula.
+# Ja entram sozinhas as com boat, barco, ship, canoa, jangada, materassino,
+# hidroplane... no nome. Vale ao reiniciar.
+mineleo.correnteza_entidades (Entidades extras que boiam) string

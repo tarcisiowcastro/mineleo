@@ -17,6 +17,10 @@ mods/*
 !mods/math_isfinite_polyfill/**
 !mods/village_populate
 !mods/village_populate/**
+!mods/cerebro_npc
+!mods/cerebro_npc/**
+!mods/mundo_vivo
+!mods/mundo_vivo/**
 !mods/no_lava
 !mods/no_lava/**
 !mods/pickaxe_only

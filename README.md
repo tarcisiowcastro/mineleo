@@ -307,6 +307,90 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   conforme o mg_villages gera). Idempotente — não duplica morador numa vila
   já povoada, mesmo reiniciando o servidor. Comando manual pra forçar uma
   passada na hora: `/povoar_vilas` (priv `server`).
+- **`cerebro_npc`** (mod próprio) — dá **vida própria** aos moradores, sem IA
+  externa e sem internet (tudo roda no servidor). Substitui a rotina simples
+  do `village_populate`:
+  - cada morador tem nome, profissão (18), dois traços de personalidade (24),
+    gostos, medos, sonhos e manias, e vontades que mudam com o tempo (fome,
+    sono, vontade de conversar, ânimo). A cada ciclo ele dá nota para cada
+    ação (dormir, comer, trabalhar, passear, conversar com outro morador,
+    cumprimentar jogador, se abrigar de monstro, olhar o lago, festejar,
+    descansar) e faz a melhor — por isso cada um se comporta diferente;
+  - **lembra de cada jogador**: amizade (♥) e lembranças. Grande amigo ganha
+    presentinho uma vez por dia;
+  - **conversa**: clique com o botão direito (ou toque e segure no celular)
+    para abrir um menu com botões; ou escreva no chat perto dele ou chamando
+    pelo nome ("Joaquim, conta uma história"). Entende gíria e erro de
+    digitação de criança. Moradores também conversam entre si e falam
+    sozinhos quando alguém passa;
+  - **missões** (construir/enfeitar perto da casa dele, levar recado a outro
+    morador, explorar neve/deserto/caverna/montanha/água/floresta/longe),
+    com recompensa e conquistas. `/missao` mostra a atual,
+    `/missao desistir` cancela;
+  - **jornal da vila** (`/jornal`) com o que aconteceu; **festas** com fogos
+    de artifício (sozinhas ou com `/festa`, uma a cada 20 min por vila);
+  - **guarda** (regra fixa): nenhum morador destrói construção nem corta
+    árvore a menos de 15 blocos de construção. Vale para todas as
+    profissões, inclusive as do Working Villages.
+  As falas, nomes, missões e histórias ficam em `mods/cerebro_npc/dados/`
+  (cerca de 3.000 textos) e podem ser editadas à vontade.
+- **`mundo_vivo`** (mod próprio) — novidades para brincar, ligadas aos
+  moradores do `cerebro_npc`:
+  - **moedas** (aparecem no canto da tela; ficam no servidor, então o modo
+    criativo não cria moedas): ganha com missões, perguntas do professor,
+    tesouros, estrelas cadentes e presentes. `/moedas`, `/placar` (placar da
+    família), `/dar_moedas nome N` (admin);
+  - **professor**: professores, bibliotecários e contadores de histórias têm o
+    botão "Me faça uma pergunta!" (ou `/quiz`). Contas geradas na hora e 260
+    perguntas de animais, natureza, corpo, português, Brasil, ciências,
+    inglês e curiosidades. O nível sobe com 3 acertos seguidos e desce com 2
+    erros;
+  - **lojas**: mercador, ferreiro, padeiro, cozinheiro e pescador vendem por
+    moedas, incluindo itens que não existem no criativo: fogos de artifício,
+    luneta de pirata (zoom) e mapa do tesouro;
+  - **caça ao tesouro**: exploradores, pescadores, mercadores, contadores de
+    histórias e moradores amigos dão mapas (um a cada 15 min). Segurando o
+    mapa, a tela diz se está quente ou frio e para onde virar; perto do
+    lugar aparece um baú dourado brilhando, às vezes com outro mapa dentro;
+  - **estrelas cadentes** à noite: riscam o céu e caem perto de quem está ao
+    ar livre; quem pega faz um pedido e ganha moedas;
+  - **Natal** (15/12 a 06/01, horário de Brasília): Papai Noel na praça das
+    vilas (presente por dia, conversa, história, pedido), neve caindo,
+    moradores no clima, ceia no dia 24 à noite e, na virada, fogos e "Feliz
+    Ano Novo". Desliga com `mundo_vivo.natal = false` no minetest.conf;
+  - **lagos**: lago com praia, cais, barquinhos, vitórias-régias, ilhota e
+    farol listrado com escada por dentro;
+  - **navios piratas**: galeão ancorado com canhões que fazem BUM (só
+    fumaça), cabine do capitão, porão com tesouro escondido, cesto da gávea
+    e bandeira pirata. O **Capitão Barba-Ruiva** conta lendas, dá mapas e
+    prepara um barco ao lado do galeão que **navega de verdade** (mod
+    Plutonium's Ships: clique no timão, ponha mese no motor, tecla E liga o
+    motor). `/navios` lista os navios;
+  - **tudo aparece sozinho** (o mundo se constrói, uma obra por vez, a cada
+    ~40 s):
+    - um lago com farol perto de onde todo mundo nasce (`static_spawnpoint`
+      ou o lugar onde os jogadores renascem);
+    - cada vila visitada sem água por perto ganha um lago do lado de fora
+      ("os moradores cavaram um lago");
+    - galeões ancoram no mar a 50–95 passos de quem está explorando, já com
+      capitão e barco amarrado do lado; um a cada 400 blocos, até 25 no
+      mundo. Quem está perto recebe o aviso "Olhe para o leste!";
+    - toda vila tem mercador, professor, explorador, contador de histórias e
+      pescador (os primeiros moradores sem título ficam com essas
+      profissões).
+    Regra: a área é carregada inteira e conferida antes; o lago exige 15
+    blocos de folga de qualquer construção e evita bosque; o navio só ocupa
+    ar e água; nada é feito com gente dentro da área. Desliga com
+    `mundo_vivo.automatico = false`; ajustes `mundo_vivo.distancia_navios` e
+    `mundo_vivo.max_navios`.
+  - comandos de admin para fazer na hora: `/lago [raio]` e `/navio_pirata`
+    (olhando para o lugar), `/barco_pirata` (só o barco), `/ano_novo_teste`.
+  Textos em `mods/mundo_vivo/dados/`.
+- **[Plutonium's Ships](https://github.com/The-Fabulous-Plutonium/plutoniumships)**
+  — transforma uma construção de até 150 blocos com timão e motor num barco
+  (ou dirigível) que anda de verdade. Usado pelo barco pirata do `mundo_vivo`.
+  Precisa do **[xdecor](https://codeberg.org/Wuzzy/xdecor-libre)** (móveis e
+  enfeites; versão "libre" mantida pelo Wuzzy).
 - **[Mobs Animal](https://codeberg.org/tenplus1/mobs_animal)** — animais de
   fazenda (vaca, ovelha, galinha, coelho, gato) usando o mesmo motor Mobs
   Redo do Mobs Monster/Dmobs já instalados aqui; spawna sozinho pelo mapa
