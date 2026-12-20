@@ -125,6 +125,8 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
     **aplainar** (raio, altura e aterro) e os limites do aplainar.
   - **Água**: alcance do escoamento, ver água, contar/remover água, e se o
     mar enche túneis.
+  - **Correnteza**: ver a correnteza aqui; liga/desliga, velocidades (rio,
+    mar, água escorrendo), força em quem nada, bolhinhas, itens que boiam.
   - **Mundo**: dia fixo (e a hora dele), velocidade do tempo, lava, % de
     árvores, povoar vilas (e de quanto em quanto tempo), terreno plano, só
     picareta, limpar lava, WorldEdit.
@@ -195,6 +197,29 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
     servidor; `/agua_limpar parar` interrompe. Faça backup antes.
   A água que escorre de uma fonte alterada herda o mesmo alcance. Não remova
   o mod depois de usar: os blocos alterados virariam "unknown node".
+- **`correnteza`** (mod próprio) — **toda água corre e leva o que boia**
+  (qualquer água de qualquer mod: mar, rio, variantes do `agua_regional`,
+  águas dos planetas; lava não).
+  - **De onde vem a corrente:** água escorrendo vai do bloco mais cheio para
+    o mais vazio e cachoeira puxa para baixo; água parada num canal estreito
+    (rio, canal cavado) corre pelo comprimento do canal — rio abaixo onde a
+    superfície desce em degrau — e puxa para o meio, longe das margens; em
+    água aberta (mar, lagos, rio muito largo) há uma deriva lenta, que muda de
+    lugar para lugar e aos poucos com o tempo.
+  - **O que é levado:** itens soltos, que agora **boiam** (pedra, terra,
+    areia, minério e metal afundam e só rolam na água escorrendo); barcos e
+    outros flutuantes (entidades com `boat`, `barco`, `ship`, `canoa`,
+    `jangada`, `materassino`, `hidroplane`... no nome — a lista sai no log ao
+    iniciar: `[correnteza] flutuantes`), sem atravessar margem; e quem está
+    nadando (fora de barco ou montaria), sem impedir de nadar contra.
+  - Bolhinhas na superfície, perto de cada jogador, mostram para onde a água
+    corre. `/correnteza` diz o tipo, a velocidade e o rumo da corrente onde
+    você está (qualquer jogador).
+  - Painel, aba **Correnteza** (vale na hora): liga/desliga, velocidade dos
+    rios (1,2 blocos/s), deriva do mar (0,4), água escorrendo (2), força em
+    quem nada (1; 0 não empurra), bolhinhas, itens boiam, pesados afundam.
+    `mineleo.correnteza_entidades` (no Avançado, vale ao reiniciar) acrescenta
+    outras entidades que boiam.
 - **Escrituras de casas** (`garrafa_tesouro`) — cada casa recebe uma placa
   pequena acima da entrada. Ela mostra proprietário e data de construção;
   o dono também pode autorizar moradores, recolher a construção para a
@@ -650,7 +675,7 @@ start do container) — não precisa editar `world.mt` na mão.
 - `entrypoint.sh` — ativa os mods instalados no `world.mt` e sobe o `minetestserver`.
 - `scripts/install-mods.sh` — clona/atualiza os mods de terceiros em `mods/`.
 - `mods/mob_spawn_panel/`, `mods/tree_thinner/`, `mods/river_flow/`,
-  `mods/agua_regional/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
+  `mods/agua_regional/`, `mods/correnteza/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
   `mods/catalogo/`, `mods/terreno_plano/` — mods próprios (versionados no git, ao contrário dos
   demais em `mods/`, que são de terceiros e ignorados).
 - `textures/pacote_drummyfish/` — pacote de textura completo (baixado pelo

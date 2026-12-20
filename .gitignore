@@ -9,6 +9,8 @@ mods/*
 !mods/river_flow/**
 !mods/agua_regional
 !mods/agua_regional/**
+!mods/correnteza
+!mods/correnteza/**
 !mods/painel_mineleo
 !mods/painel_mineleo/**
 !mods/turbo_fly
