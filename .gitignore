@@ -66,6 +66,8 @@ mods/*
 textures/
 !mods/i3_mineleo/textures/
 !mods/i3_mineleo/textures/**
+!mods/mundo_vivo/textures/
+!mods/mundo_vivo/textures/**
 *.log
 .idea/
 .vscode/
