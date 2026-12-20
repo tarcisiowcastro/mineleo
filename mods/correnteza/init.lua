@@ -461,6 +461,11 @@ end
 -- passando alto nao sao afetados.)
 local PADROES = { "boat", "barco", "ship", "navio", "canoe", "canoa", "jangada", "kayak",
 	"caiaque", "materassino", "mattress", "hidroplane", "hidroaviao" }
+-- Pecas de um veiculo (assento, roda, motor, bloco de colisao do navio...):
+-- quem leva e o veiculo; a peca segue ele. As do plutoniumships nao ficam
+-- presas (o navio as reposiciona), entao empurrar a peca desmontaria o navio.
+local PECAS = { "part", "visual", "anchor", "seat", "pointer", "wheel", "engine",
+	"stick", "floater" }
 
 local function livre(x, y, z)
 	local n = get_node(vector.round({x = x, y = y - 0.4, z = z}))
@@ -537,6 +542,13 @@ minetest.register_on_mods_loaded(function()
 			for _, padrao in ipairs(PADROES) do
 				if baixo:find(padrao, 1, true) then
 					leva = true
+					break
+				end
+			end
+			local proprio = baixo:match(":(.+)$") or baixo
+			for _, peca in ipairs(PECAS) do
+				if leva and proprio:find(peca, 1, true) then
+					leva = false
 					break
 				end
 			end
