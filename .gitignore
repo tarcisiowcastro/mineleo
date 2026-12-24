@@ -31,6 +31,8 @@ mods/*
 !mods/always_day/**
 !mods/trilho_cmd
 !mods/trilho_cmd/**
+!mods/escavacao
+!mods/escavacao/**
 !mods/piso_escorregadio
 !mods/piso_escorregadio/**
 !mods/multidecor_fix

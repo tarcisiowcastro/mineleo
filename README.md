@@ -122,7 +122,8 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
   atalho (padrão: **segurar Agachar + E** meio segundo; não dispara montado
   ou em veículo). Menu de abas à esquerda:
   - **Construção**: trilhos, cavar túnel, ladeira, replicar, desfazer,
-    **aplainar** (raio, altura e aterro) e os limites do aplainar.
+    **aplainar** (raio, altura e aterro) e os limites do aplainar, e o
+    **modo de escavação** (altura e largura do corte da picareta).
   - **Água**: alcance do escoamento, ver água, contar/remover água, e se o
     mar enche túneis.
   - **Correnteza**: ver a correnteza aqui; liga/desliga, velocidades (rio,
@@ -430,6 +431,17 @@ O servidor vem com mods de animais e barco, buscados via `scripts/install-mods.s
 - **`/ladeira <quantidade> [largura]`** (no `trilho_cmd`, mod próprio deste
   repo) — constrói uma rampa com o bloco da mão, subindo na direção do olhar,
   sem sobrescrever o que já existe. Exige a priv `server`; `/desfazer` reverte.
+- **`escavacao`** (mod próprio) — **modo de escavação**: ligado na aba
+  Construção do painel, cada bloco quebrado com picareta abre de uma vez a
+  **altura × largura** escolhidas (1 a 9 cada).
+  - Na parede, a largura fica centrada no bloco batido e a altura sobe a
+    partir do chão em que você pisa. No chão ou no teto o corte fica deitado.
+  - Respeita áreas protegidas, gasta a picareta e entrega os itens. Não
+    quebra baú com coisas dentro. `/desfazer` **não** volta esses blocos.
+  - Um aviso no topo da tela mostra que está ligado. O tamanho fica salvo
+    por jogador; o modo volta desligado a cada entrada.
+  - Também por `/escavacao` (liga/desliga), `/escavacao 3 5` (altura e
+    largura), `on`, `off`, ou num atalho do painel. Exige a priv `server`.
 - **`/aplainar <raio> [altura]`** (no `trilho_cmd`) — deixa plano um quadrado
   em volta de você (raio 1 a 40, ou seja, até 81×81), na altura do bloco em
   que você está pisando. Também há o botão **"Aplainar aqui"** na aba
@@ -675,7 +687,7 @@ start do container) — não precisa editar `world.mt` na mão.
 - `entrypoint.sh` — ativa os mods instalados no `world.mt` e sobe o `minetestserver`.
 - `scripts/install-mods.sh` — clona/atualiza os mods de terceiros em `mods/`.
 - `mods/mob_spawn_panel/`, `mods/tree_thinner/`, `mods/river_flow/`,
-  `mods/agua_regional/`, `mods/correnteza/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
+  `mods/agua_regional/`, `mods/correnteza/`, `mods/escavacao/`, `mods/painel_mineleo/`, `mods/turbo_fly/`,
   `mods/catalogo/`, `mods/terreno_plano/` — mods próprios (versionados no git, ao contrário dos
   demais em `mods/`, que são de terceiros e ignorados).
 - `textures/pacote_drummyfish/` — pacote de textura completo (baixado pelo

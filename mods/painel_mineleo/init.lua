@@ -96,8 +96,13 @@ local state = {}
 local function get_state(name)
 	local s = state[name]
 	if not s then
+		local _, esc_alt, esc_larg = nil, 3, 3
+		if minetest.global_exists("escavacao") then
+			_, esc_alt, esc_larg = escavacao.get(name)
+		end
 		s = {
-			tab = 1, status = "",
+			name = name, tab = 1, status = "",
+			esc_altura = tostring(esc_alt), esc_largura = tostring(esc_larg),
 			qtd = "10", altura = "2", largura = "1", ap_raio = "15", ap_altura = "", ap_aterro = "",
 			alcance = 8, tipo = 1, area = 2, raio = "16",
 			l_tipo = 1, l_area = 2, l_raio = "64", ymin = "", ymax = "", nivel = "",
@@ -291,6 +296,7 @@ local ACOES = {
 	{ "dia_off", "Desligar dia fixo", function(n) return run(n, "dia_fixo", "off") end },
 	{ "desfazer", "Desfazer última ação", function(n) return run(n, "desfazer", "") end },
 	{ "aplainar", "Aplainar aqui (raio 15)", function(n) return run(n, "aplainar", "15") end },
+	{ "escavacao", "Escavação liga/desliga", function(n) return run(n, "escavacao", "") end },
 	{ "pescar", "Pescar", function(n) return run(n, "pescar", "") end },
 	{ "agua_info", "Ver água para onde olho", function(n) return run(n, "agua_info", "") end },
 	{ "curar", "Encher a vida", function(n)
@@ -323,6 +329,23 @@ local TABS = {}
 local function tab(def) TABS[#TABS + 1] = def; return def end
 
 -- Construcao ---------------------------------------------------------------
+-- Coluna da direita: modo de escavacao (mod escavacao)
+local function escavacao_box(s, x)
+	if not minetest.global_exists("escavacao") then return "" end
+	local on, alt, larg = escavacao.get(s.name)
+	return table.concat({
+		("box[%s,0.75;3.8,5.0;#00000040]"):format(x - 0.1),
+		section(x, 1.05, "Modo de escavação"),
+		field(x, 1.85, 1.7, "esc_altura", "Altura", s.esc_altura),
+		field(x + 1.9, 1.85, 1.7, "esc_largura", "Largura", s.esc_largura),
+		on and "style[b_esc_ligar;bgcolor=#3d8b4f;textcolor=#ffffff]" or "",
+		button(x, 2.85, 3.6, "b_esc_ligar", on and "Aplicar tamanho" or "Ligar"),
+		button(x, 3.75, 3.6, "b_esc_desligar", "Desligar"),
+		label(x, 4.9, on and ("Ligada: %d x %d"):format(alt, larg) or "Desligada"),
+		label(x, 5.35, "De 1 a 9 cada."),
+	})
+end
+
 tab({
 	title = "Construção",
 	custom_h = 7.4,
@@ -344,6 +367,7 @@ tab({
 			button(8.4, 4.9, 3.2, "b_aplainar", "Aplainar aqui"),
 			label(0, 6.1, "Aplainar: deixa plano em volta de você, na altura do chão em que pisa; não mexe"),
 			label(0, 6.5, "em construções. Desfazer volta a última ação (até 20)."),
+			escavacao_box(s, 12.0),
 		})
 	end,
 	rows = {
@@ -889,6 +913,8 @@ actions.b_cavar = function(n, s) return run(n, "cavar", s.qtd .. " " .. s.altura
 actions.b_ladeira = function(n, s) return run(n, "ladeira", s.qtd .. " " .. s.largura) end
 actions.b_replicar = function(n, s) return run(n, "replicar", s.qtd) end
 actions.b_desfazer = function(n) return run(n, "desfazer", "") end
+actions.b_esc_ligar = function(n, s) return run(n, "escavacao", s.esc_altura .. " " .. s.esc_largura) end
+actions.b_esc_desligar = function(n) return run(n, "escavacao", "off") end
 actions.b_aplainar = function(n, s)
 	local p = tostring(int_or(s.ap_raio, 15))
 	local alt, ate = tonumber(s.ap_altura), tonumber(s.ap_aterro)
@@ -1096,7 +1122,7 @@ local function set_weather(name, index, mode)
 	return ok, msg
 end
 
-local TEXT_FIELDS = { "qtd", "altura", "largura", "ap_raio", "ap_altura", "ap_aterro", "raio", "l_raio",
+local TEXT_FIELDS = { "qtd", "altura", "largura", "ap_raio", "ap_altura", "ap_aterro", "esc_altura", "esc_largura", "raio", "l_raio",
 	"ymin", "ymax", "nivel", "item_qtd", "adv_busca", "adv_key", "adv_val", "restart_msg" }
 local DROPDOWNS = {
 	alcance = #ALCANCE_LABELS, tipo = #TIPO_LABELS, area = #AREA_LABELS, l_area = #AREA_LABELS,
