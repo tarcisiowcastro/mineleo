@@ -1178,67 +1178,34 @@ minetest.register_on_joinplayer(function(player)
 	meta:set_int("montaria:itens", 1)
 end)
 
--- Montaria automatica (mineleo.montaria_auto, padrao ligado): correndo
--- rapido no chao (modo rapido ou /turbo) vem a terrestre. Voando nao chama
--- nada (a voadora e pelo item Pena, pelo inventario ou /montaria ar).
--- Depois de descer, so chama de novo quando parar de correr. Tambem garante
--- a pose sentada enquanto monta.
-local auto = {}
+-- A montaria nunca vem sozinha (nem correndo, nem voando): so quando o
+-- jogador escolhe usar (inventario, Sela, Pena ou /montaria).
 
-local function no_chao(pos)
-	for dy = 0.2, 2.2, 1 do
-		local n = minetest.get_node_or_nil({ x = pos.x, y = pos.y - dy, z = pos.z })
-		if not n then return true end
-		local def = minetest.registered_nodes[n.name]
-		if not def or def.walkable ~= false or (def.liquidtype or "none") ~= "none" or def.climbable then
-			return true
-		end
-	end
-	return false
+-- true se o jogador esta em cima da montaria chamada da colecao
+function montaria.em_uso(player)
+	local r = riders[player:get_player_name()]
+	local ent = r and r.obj and r.obj:get_luaentity()
+	return ent ~= nil and ent._mt_invocada == true
 end
 
-local auto_timer = 0
+-- Garante a pose sentada enquanto monta (algum mod pode ter trocado a
+-- animacao).
+local pose_timer = 0
 minetest.register_globalstep(function(dtime)
-	auto_timer = auto_timer + dtime
-	if auto_timer < 0.2 then return end
-	local dt = auto_timer
-	auto_timer = 0
-	local ligado = cfg_bool("mineleo.montaria_auto", true)
+	pose_timer = pose_timer + dtime
+	if pose_timer < 0.2 then return end
+	pose_timer = 0
+	if not (player_api and player_api.get_animation) then return end
 	for _, player in ipairs(minetest.get_connected_players()) do
 		local name = player:get_player_name()
-		local a = auto[name]
-		if not a then a = { ar = 0, terra = 0 }; auto[name] = a end
 		if riders[name] then
-			a.ar, a.terra = 0, 0
-			-- sentado em cima (algum mod pode ter trocado a animacao)
-			if player_api and player_api.get_animation then
-				local ok, an = pcall(player_api.get_animation, player)
-				if ok and type(an) == "table" and an.animation ~= "sit" then
-					player_api.player_attached[name] = true
-					pcall(player_api.set_animation, player, "sit", 30)
-				end
-			end
-		elseif ligado and not player:get_attach() then
-			local pos = player:get_pos()
-			local v = player:get_velocity() or { x = 0, y = 0, z = 0 }
-			local h = math.sqrt(v.x * v.x + v.z * v.z)
-			local chao = no_chao(pos)
-			if h < 2 then a.bloq_terra = nil end
-			if chao and h > 5.5 and not a.bloq_terra then
-				a.terra = a.terra + dt
-			else
-				a.terra = 0
-			end
-			if a.terra >= 0.6 then
-				a.terra, a.bloq_terra = 0, true
-				montaria.invocar(player, "terra")
+			local ok, an = pcall(player_api.get_animation, player)
+			if ok and type(an) == "table" and an.animation ~= "sit" then
+				player_api.player_attached[name] = true
+				pcall(player_api.set_animation, player, "sit", 30)
 			end
 		end
 	end
-end)
-
-minetest.register_on_leaveplayer(function(player)
-	auto[player:get_player_name()] = nil
 end)
 
 minetest.register_chatcommand("montaria", {

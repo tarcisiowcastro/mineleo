@@ -55,7 +55,7 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 	out[#out + 1] = ("label[%.2f,1.45;%s]"):format(x, F(("Sua montaria %s: %s"):format(
 		tipo == "ar" and "voadora" or "terrestre", esc and montaria.nome_bicho(esc) or "nenhuma")))
 	out[#out + 1] = ("style[cp_mt_chamar;bgcolor=#FFFFFF;bgimg=i3_mineleo_botao.png^[multiply:#9A9A9A;bgimg_middle=4]button[%.2f,1.05;2.8,0.85;cp_mt_chamar;%s]")
-		:format(x + w - 2.8, F("Chamar agora"))
+		:format(x + w - 2.8, F(montaria.em_uso(player) and "Não usar" or "Usar"))
 
 	-- Cor da montaria
 	local cor = montaria.cor_escolhida and montaria.cor_escolhida(player, tipo)
@@ -127,7 +127,7 @@ i3_mineleo.register_view("montarias", function(out, player, data, s, x, w, H)
 		end
 	else
 		out[#out + 1] = ("label[%.2f,%.2f;%s]"):format(x, fy + 0.42,
-			F("Correndo rápido vem a terrestre. Sela e Pena na barra também chamam."))
+			F("Só vem quando você toca em Usar, ou na Sela e na Pena da barra."))
 	end
 end)
 

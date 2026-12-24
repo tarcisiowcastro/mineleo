@@ -637,11 +637,9 @@ foi abandonado pelo autor (o mesmo do Multidecor, que já está instalado).
     - **Escudo** vestido aparece grande no braço esquerdo; ajuste com
       `/escudo_ajuste <x> <y> <z> [tamanho] [giro]` (padrão `-2.3 5 0 0.55 90`);
     - **Montarias** (como no WoW): escolha a terrestre e a voadora entre
-      todos os bichos do servidor (aparece o bicho de verdade). **Voando**
-      (modo voo, parado ou andando no ar) a voadora vem sozinha; **correndo
-      rápido** (modo rápido ou `/turbo`) vem a terrestre
-      (`mineleo.montaria_auto`, padrão ligado). Também pelos itens **Sela** e
-      **Pena** e `/montaria terra|ar`. Some quando você desce; o jogador vai
+      todos os bichos do servidor (aparece o bicho de verdade). **Nunca
+      vem sozinha**, nem correndo nem voando: só pelo botão **Usar / Não
+      usar**, pelos itens **Sela** e **Pena** ou por `/montaria terra|ar`. Some quando você desce; o jogador vai
       sentado. Montado, a câmera começa em 3ª pessoa e a tecla C troca para
       a 1ª;
     - **Animações**: sentar, deitar, acenar, danças (balanço, festa, robô,
