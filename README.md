@@ -598,6 +598,10 @@ ainda aceita o Luanti 5.6.1):
     `mineleo.montaria_pulo` (6.5), `mineleo.montaria_npc` (false),
     `mineleo.montaria_monstros` (true).
 
+- **`cercas`** (mod próprio) — **bicho não passa por cima de cerca**, muro ou
+  porteira fechada (nem andando, nem pulando). **Bicho com dono passa** e segue o
+  dono. Também não vale para bicho que voa, NPC, nem montado.
+  `mineleo.cercas_firmes = false` desliga (painel, aba Jogadores).
 - **`montar_padrao`** (mod próprio) — vale para tudo que se monta ou senta
   (bicicleta, carros, aviões, bichos, cadeiras): câmera em 3ª pessoa ao
   subir; **segurar o clique (ou o dedo na tela) ~1 s desce** de qualquer

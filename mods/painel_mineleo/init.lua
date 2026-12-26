@@ -578,6 +578,7 @@ tab({
 		{ t = "num", key = "mineleo.montaria_velocidade", label = "Velocidade montado", def = 1.5, min = 0.2, max = 10 },
 		{ t = "num", key = "mineleo.montaria_pulo", label = "Pulo montado", def = 6.5, min = 0, max = 30 },
 		{ t = "bool", key = "mineleo.montaria_monstros", label = "Montar em monstros", def = true },
+		{ t = "bool", key = "mineleo.cercas_firmes", label = "Cerca segura bicho sem dono", def = true },
 		{ t = "bool", key = "mineleo.montaria_npc", label = "Montar em NPCs (gente)", def = false },
 	},
 })
