@@ -21,6 +21,10 @@ on:
         description: "Apagar backups antigos (fica com os 2 mais novos) e limpar o Docker"
         type: boolean
         default: false
+      jogador:
+        description: "So analisar por que trava para este jogador (nome); nao roda o resto"
+        type: string
+        default: ""
       restart:
         description: "Reiniciar o container depois do diagnostico"
         type: boolean
@@ -54,7 +58,7 @@ jobs:
           fi
 
       - name: Limpar backups antigos e Docker
-        if: ${{ github.event_name == 'push' || inputs.limpar }}
+        if: ${{ !inputs.jogador && (github.event_name == 'push' || inputs.limpar) }}
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -83,6 +87,7 @@ jobs:
           EOF
 
       - name: Espaco em disco (anotacao)
+        if: ${{ !inputs.jogador }}
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -142,6 +147,7 @@ jobs:
           EOF
 
       - name: Versao e jogo base (anotacao)
+        if: ${{ !inputs.jogador }}
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -162,6 +168,7 @@ jobs:
           EOF
 
       - name: Coletar diagnostico
+        if: ${{ !inputs.jogador }}
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -190,7 +197,7 @@ jobs:
           EOF
 
       - name: Reiniciar container
-        if: ${{ inputs.restart }}
+        if: ${{ !inputs.jogador && inputs.restart }}
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -201,3 +208,44 @@ jobs:
           fi
           $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             'cd ~/mineleo && docker compose restart && sleep 15 && docker compose logs --tail=40 luanti'
+
+      # So numeros: o log do Actions e publico, entao nada de IP nem conversa.
+      - name: Travamento de um jogador
+        if: ${{ inputs.jogador }}
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+          JOGADOR: ${{ inputs.jogador }}
+        run: |
+          case "$JOGADOR" in *[!A-Za-z0-9_-]*) echo "::error::Nome invalido"; exit 1;; esac
+          if [ -n "$SSHPASS" ]; then
+            SSH="sshpass -e ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          else
+            SSH="ssh -i $HOME/.ssh/id_vps"
+          fi
+          $SSH -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "J='$JOGADOR' bash -s" <<'EOF'
+          cd /root/mineleo
+          L=$(mktemp); docker compose logs --no-log-prefix luanti > "$L" 2>&1 </dev/null
+          echo "== log: $(wc -l < "$L") linhas, de $(grep -oE '^20[0-9-]+ [0-9:]+' "$L" | head -1) a $(grep -oE '^20[0-9-]+ [0-9:]+' "$L" | tail -1)"
+          docker inspect --format '{{.State.Status}} restarts={{.RestartCount}} desde={{.State.StartedAt}}' mineleo-luanti
+          echo "== entradas e saidas de $J"
+          grep -E " $J (\[|leaves|times|timed)|$J .*(joins|leaves) game|$J.*timed out" "$L" | grep -vE 'CHAT|<' | sed -E 's/\[[0-9a-f:.]+\]/[ip]/g; s/List of players.*//' | cut -c1-120 | tail -60
+          echo "== entradas/saidas de todos (contagem)"
+          grep -oE '[A-Za-z0-9_-]+ (\[[^]]*\] )?(joins|leaves) game' "$L" | sed -E 's/ \[[^]]*\]//' | sort | uniq -c
+          echo "== imagens de mapa enviadas por jogador"
+          grep -oE 'Reloaded tile .* for .*' "$L" | awk '{print $NF}' | sort | uniq -c
+          echo "== o que mais aparece no log para $J"
+          grep -E "\b$J\b" "$L" | grep -vE 'CHAT' | sed -E 's/^[^:]*:[0-9]+:[0-9]+: //; s/-?[0-9.]+/N/g; s/\[[^]]*:[^]]*\]//g' | cut -c1-90 | sort | uniq -c | sort -rn | head -25
+          echo "== avisos/erros mais comuns"
+          grep -E 'WARNING|ERROR' "$L" | sed -E 's/^[^:]*:[0-9]+:[0-9]+: //; s/-?[0-9.]+/N/g' | grep -vE "$J.*\[" | cut -c1-150 | sort | uniq -c | sort -rn | head -15
+          rm -f "$L"
+          echo "== arquivos do mapa explorado"
+          find world -maxdepth 3 -name 'tile_*' -o -maxdepth 2 -iname '*discovery*' | head -5
+          find world -name '*tile_*.png' -printf '%s\n' | awk '{s+=$1;n++} END{printf "%d arquivos, %.1f MB\n",n,s/1048576}'
+          echo "== midia que o celular baixa/carrega (MB por mod, 15 maiores)"
+          find mods -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.ogg' -o -name '*.b3d' -o -name '*.obj' -o -name '*.x' -o -name '*.glb' \) -printf '%s %P\n' | awk '{split($2,a,"/"); s[a[1]]+=$1; n[a[1]]++; t+=$1; c++} END{for(k in s) printf "%.1f %s %d\n",s[k]/1048576,k,n[k]; printf "%.1f TOTAL %d\n",t/1048576,c}' | sort -rn | head -16
+          echo "== texturas grandes (maior que 512 px)"
+          find mods textures/server -name '*.png' -print0 2>/dev/null | xargs -0 file 2>/dev/null | sed -nE 's/^([^:]+):.* ([0-9]+) x ([0-9]+),.*/\2 \3 \1/p' | awk '$1>512||$2>512{print $1"x"$2,$3}' | sort -t x -k1 -rn | head -25
+          find mods textures/server -name '*.png' -print0 2>/dev/null | xargs -0 file 2>/dev/null | sed -nE 's/^([^:]+):.* ([0-9]+) x ([0-9]+),.*/\2 \3 \1/p' | awk '{m+=$1*$2*4; if($1>=256||$2>=256){g++;gm+=$1*$2*4}} END{printf "memoria se todas carregarem: %.0f MB; %d com 256px+ somam %.0f MB\n",m/1048576,g,gm/1048576}'
+          echo "== configuracoes que pesam no celular"
+          grep -hE '^[ ]*(max_block_send|max_simultaneous|active_|max_objects|dedicated_server_step|time_send|max_packets|client_unload|block_send|viewing|climate_api|regional_weather|mineleo.clima|mob|remove_far)' minetest.conf | grep -viE 'pass|token|secret'
+          EOF
